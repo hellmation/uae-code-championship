@@ -5,22 +5,26 @@ import { Icon } from '../components/icons'
 import type { Cycle, CycleStatus } from '../types'
 import { freezeAssignments } from '../store/scoring'
 import { StartCycle } from '../components/CycleBar'
+import { CloseCycle } from '../components/CloseCycle'
 
 export default function Cycles() {
   const { t, lang, snap, saveConfig, cycleId, setCycleId } = useApp(); const cfg = snap!.config
   const toast = useToast()
   const [draft, setDraft] = useState<(Cycle & { isNew?: boolean }) | null>(null)
   const [start, setStart] = useState<string | null>(null)
-  const save = async (c: Cycle & { isNew?: boolean }) => {
+  const [closing, setClosing] = useState<Cycle | null>(null)
+  const save = async (c: Cycle & { isNew?: boolean }, sure = false) => {
     const { isNew, ...cycle } = c; cycle.id = cycle.id.trim().replace(/[\s/\\]+/g, '-')
     if (isNew && cfg.cycles.some(x => x.id === cycle.id)) { toast(t('duplicateCycle'), 'bad'); return }
     // the assessed period (start–end) may end before the submission deadline (due)
     if (!(cycle.start <= cycle.end && cycle.start <= cycle.due)) { toast(t('badDates'), 'bad'); return }
     const n = JSON.parse(JSON.stringify(cfg)) as typeof cfg; const i = n.cycles.findIndex(x => x.id === cycle.id)
     const was = i >= 0 ? n.cycles[i].status : null
+    // closing an existing cycle first shows what is unfinished in it
+    if (cycle.status === 'closed' && was && was !== 'closed' && !sure) { setClosing(cycle); return }
     // closing freezes who owns each code so later mapping edits never rewrite history; reopening lifts the freeze
     if (cycle.status === 'closed' && was !== 'closed') cycle.assignments = freezeAssignments(cycle.id, cfg)
-    if (cycle.status !== 'closed') { delete cycle.assignments; delete cycle.test }   // a testing cycle that is reopened counts again
+    if (cycle.status !== 'closed') { delete cycle.assignments; delete cycle.test; delete cycle.closedAt; delete cycle.leftOpen; delete cycle.closeNote }   // a testing cycle that is reopened counts again
     if (i >= 0) n.cycles[i] = cycle; else n.cycles.push(cycle)
     if (!n.currentCycleId) n.currentCycleId = cycle.id
     try { await saveConfig(n, `cycle ${cycle.id}`); setDraft(null); if (isNew && n.cycles.length > 1) setStart(cycle.id); toast(cycle.status === 'closed' && was !== 'closed' ? t('frozenNote') : t('saved'), 'ok') } catch (e) { toast(String((e as Error).message || t('saveFailed')), 'bad') }
@@ -38,7 +42,8 @@ export default function Cycles() {
         <div className="font-semibold text-lg leading-tight">{cname(c)}</div>
         <div className="text-sm text-muted grid grid-cols-3 gap-2"><span><span className="block text-xs">{t('startDate')}</span>{fmtDay(c.start, lang)}</span><span><span className="block text-xs">{t('endDate')}</span>{fmtDay(c.end, lang)}</span><span><span className="block text-xs">{t('dueDate')}</span><b className="text-fg">{fmtDay(c.due, lang)}</b></span></div>
         {c.prefillFrom && <div className="text-xs text-muted"><Icon name="refresh" style={{ width: 12, height: 12 }} /> {t('prefillFrom')}: <bdi dir="ltr">{c.prefillFrom}</bdi></div>}
-        <div className="flex flex-wrap gap-2 mt-auto pt-2"><select className="select !w-auto !py-1 text-sm" aria-label={t('status')} value={c.status} onChange={e => { const st = e.target.value as CycleStatus; if (st === 'closed' && !confirm(t('confirmCloseCycle'))) return; save({ ...c, status: st }) }}>{statuses.map(s => <option key={s} value={s}>{sl(s)}</option>)}</select><button className="btn btn-sm" onClick={() => setDraft({ ...c })}><Icon name="edit" />{t('edit')}</button>{cfg.cycles.length > 1 && !c.test && <button className={`btn btn-sm ${cfg.currentCycleId !== c.id && c.status !== 'closed' ? 'btn-primary' : ''}`} onClick={() => setStart(c.id)}><Icon name="calendar" />{t(cfg.currentCycleId === c.id ? 'cycleSetup' : 'cycleBegin')}</button>}{cfg.cycles.length > 1 && (cycleId === c.id ? <span className="cy-inview"><Icon name="eye" />{lang === 'ar' ? 'معروضة في كل الصفحات' : 'Shown on every page'}</span> : <button className="btn btn-sm" onClick={() => setCycleId(c.id)}><Icon name="eye" />{lang === 'ar' ? 'عرضها في كل الصفحات' : 'Show on every page'}</button>)}</div>
+        {c.status === 'closed' && c.closedAt && <div className="text-xs text-muted">{lang === 'ar' ? `أُغلقت في ${fmtDay(c.closedAt, lang)}` : `Closed on ${fmtDay(c.closedAt, lang)}`}{c.leftOpen ? (lang === 'ar' ? ` و${c.leftOpen} كودًا غير معتمد: ${c.closeNote}` : ` with ${c.leftOpen} codes not approved: ${c.closeNote}`) : ''}</div>}
+        <div className="flex flex-wrap gap-2 mt-auto pt-2"><select className="select !w-auto !py-1 text-sm" aria-label={t('status')} value={c.status} onChange={e => { const st = e.target.value as CycleStatus; save({ ...c, status: st }) }}>{statuses.map(s => <option key={s} value={s}>{sl(s)}</option>)}</select><button className="btn btn-sm" onClick={() => setDraft({ ...c })}><Icon name="edit" />{t('edit')}</button>{cfg.cycles.length > 1 && !c.test && <button className={`btn btn-sm ${cfg.currentCycleId !== c.id && c.status !== 'closed' ? 'btn-primary' : ''}`} onClick={() => setStart(c.id)}><Icon name="calendar" />{t(cfg.currentCycleId === c.id ? 'cycleSetup' : 'cycleBegin')}</button>}{cfg.cycles.length > 1 && (cycleId === c.id ? <span className="cy-inview"><Icon name="eye" />{lang === 'ar' ? 'معروضة في كل الصفحات' : 'Shown on every page'}</span> : <button className="btn btn-sm" onClick={() => setCycleId(c.id)}><Icon name="eye" />{lang === 'ar' ? 'عرضها في كل الصفحات' : 'Show on every page'}</button>)}</div>
       </div>)}</div>
       <Modal open={!!draft} onClose={() => setDraft(null)} title={draft && !draft.isNew ? t('edit') : t('newCycle')} footer={<><button className="btn" onClick={() => setDraft(null)}>{t('cancel')}</button><button className="btn btn-primary" form="cycle-form">{t('save')}</button></>}>
         {draft && <form id="cycle-form" className="grid sm:grid-cols-2 gap-3" onSubmit={e => { e.preventDefault(); save(draft) }}>
@@ -52,6 +57,7 @@ export default function Cycles() {
           <div className="field"><label className="label" htmlFor="cy-prefillFrom">{t('prefillFrom')}<Opt /></label><select id="cy-prefillFrom" className="select" value={draft.prefillFrom || ''} onChange={e => setDraft({ ...draft, prefillFrom: e.target.value || null })}><option value="">{t('none')}</option>{cfg.cycles.filter(c => c.id !== draft.id).map(c => <option key={c.id} value={c.id}>{cname(c)}</option>)}</select></div>
         </form>}
       </Modal>
+      {closing && <CloseCycle cycle={closing} onClose={() => setClosing(null)} onConfirm={async (left, note) => { await save({ ...closing, closedAt: new Date().toISOString(), leftOpen: left, closeNote: note }, true); setClosing(null) }} />}
       {start && <StartCycle id={start} onClose={() => setStart(null)} />}
     </div>
   )

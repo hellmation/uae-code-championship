@@ -28,7 +28,9 @@ export interface Cycle { id: string; name: string; name_en?: string; start: stri
   /** Decisions on the focal points' files made before this moment do not count in this cycle. */
   intakeSince?: string
   /** Files that reached the evidence folders before this moment belong to an earlier cycle and are not listed in this one. */
-  filesFrom?: string }
+  filesFrom?: string
+  /** When it was closed, how many codes were not approved then, and why it was closed all the same. */
+  closedAt?: string; leftOpen?: number; closeNote?: string }
 export interface Settings {
   scores: { yes: number; partial: number; no: number }
   weights: { high: number; medium: number; low: number; none: number }
@@ -36,6 +38,8 @@ export interface Settings {
   points: { high: number; medium: number; low: number; none: number }
   defaultAssigneeId: string | null
   requireEvidence: boolean
+  /** Nobody approves a code they submitted themselves. On unless switched off. */
+  fourEyes?: boolean
   /** Network path of the evidence root folder; used to build the link of a code's evidence folder after files are dropped. */
   evidenceRoot?: string
   /** Weekly days off (0 = Sunday … 6 = Saturday) and official holidays (YYYY-MM-DD), left out when counting the working days to a due date. */

@@ -18,7 +18,7 @@ const STATE_COLOR: Record<string, string> = { approved: 'var(--ok)', submitted: 
 /** Fulfilment: what is done, what is in preparation, what has evidence and how strong it is, then the points-based score at every level. */
 export default function Fulfil() {
   const { t, lang, snap, cycleId } = useApp(); const cfg = snap!.config; const cy = cycleId!; const toast = useToast()
-  const [vs, setVs] = useViewState('fulfil', { approvedOnly: false }); const approvedOnly = vs.approvedOnly; const setApprovedOnly = (v: boolean) => setVs({ approvedOnly: v })
+  const [vs, setVs] = useViewState('fulfil', { approvedOnly: true }); const approvedOnly = vs.approvedOnly; const setApprovedOnly = (v: boolean) => setVs({ approvedOnly: v })
   const rows = useMemo(() => fulfilRows(snap!, cy, approvedOnly), [snap, cy, approvedOnly])
   const all = fulfilSum(rows)
   const uname = (id: string | null) => { const u = cfg.users.find(x => x.id === id); return u ? (lang === 'ar' ? u.name_ar : u.name_en) : t('unassigned') }
@@ -111,7 +111,7 @@ export default function Fulfil() {
       {/* 4. Everything else */}
       <Section icon="target" title={t('scoreAndEvidence')} hint={t('fulfilmentHint')}>
         <div className="grid sm:grid-cols-3 gap-4">
-          <div className="card pad flex items-center gap-4 fade-up"><Ring value={all.pct} size={84} stroke={9} tone={ringTone(all.pct)} /><div><div className="label">{t('overallScore')}<Calc k="fulfilPct" approvedOnly={approvedOnly} /></div><div className="text-sm text-muted">{Math.round(all.earned)} / {all.possible} {t('earnedPoints').split(' ')[0]}</div></div></div>
+          <div className="card pad flex items-center gap-4 fade-up"><Ring value={all.pct} size={84} stroke={9} tone={ringTone(all.pct)} /><div><div className="label">{approvedOnly ? t('overallFulfilment') : (lang === 'ar' ? 'الاستيفاء مع إجابات لم تُعتمد بعد' : 'Fulfilment including answers not approved yet')}<Calc k="fulfilPct" approvedOnly={approvedOnly} /></div><div className="text-sm text-muted">{Math.round(all.earned)} / {all.possible} {t('earnedPoints').split(' ')[0]}</div></div></div>
           <Stat label={<>{t('withEvidence')}<Calc k="evCoverage" live={() => <><ul><li>{t('answeredReqs')}: <b className="num">{evTotal.v.answered}</b></li><li>{t('withEvidence')}: <b className="num">{evTotal.v.with}</b></li></ul><bdi dir="ltr" className="calc res">{evTotal.v.with} ÷ {evTotal.v.answered} = {fmtPct(evTotal.v.cov as number | null)}</bdi></>} /></>} value={fmtPct(evTotal.v.cov as number | null)} sub={`${evTotal.v.with} / ${evTotal.v.answered} ${t('answeredReqs')}`} icon="link" tone="info" />
           <Stat label={<>{t('reviewerVerdict')}<Calc k="evVerdict" live={() => <><ul><li>{t('withEvidence')}: <b className="num">{evTotal.v.with}</b></li><li>{t('rateStrong')}: <b className="num">{evTotal.v.strong}</b> · {t('rateWeak')}: <b className="num">{evTotal.v.weak}</b></li></ul><bdi dir="ltr" className="calc res">{evTotal.v.with} − ({evTotal.v.strong} + {evTotal.v.weak}) = {evTotal.v.unrated}</bdi></>} /></>} value={`${evTotal.v.strong} / ${evTotal.v.weak}`} sub={`${t('rateStrong')} / ${t('rateWeak')} · ${t('unrated')}: ${evTotal.v.unrated}`} icon="shield" tone={(evTotal.v.weak as number) ? 'warn' : 'ok'} />
         </div>

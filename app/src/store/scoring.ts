@@ -176,6 +176,10 @@ export function isComplete(answer: CodeAnswer | null, code: Code): boolean {
  *  over ALL the codes passed in — an approved code counts with its score, every other code counts as zero, and an
  *  approved code that is entirely not-applicable is left out. It is what the entity has actually secured so far. */
 /** The points a code is worth by its impact (High 30 · Medium 20 · Low 10 unless changed in the settings). Compliance and fulfilment both count in these points. */
+/** Codes this person may not approve: the ones they submitted themselves (the four-eyes rule, unless it is switched off). */
+export const ownWork = (cfg: Config, userId: string | null, me: string) => cfg.settings.fourEyes !== false && userId === me
+/** Somebody else who can review: another active administrator or reviewer. */
+export const otherReviewer = (cfg: Config, me: string) => cfg.users.find(u => u.active && u.id !== me && (u.role === 'admin' || u.role === 'reviewer')) || null
 export const codePoints = (cfg: Config, imp: Impact | 'none'): number => (cfg.settings.points || { high: 30, medium: 20, low: 10, none: 20 })[imp]
 /** `overall` = points earned ÷ points of all codes; `earned` / `possible` are those two sums. A code earns its score × its points once it is approved. */
 export interface Rollup { total: number; answered: number; submitted: number; approved: number; scored: number; score: number | null; weight: number; gaps: number; clarifications: number; overall: number | null; earned: number; possible: number; /** points earned and possible over the assessed codes (what `score` is made of) */ scoredEarned: number; scoredPossible: number }

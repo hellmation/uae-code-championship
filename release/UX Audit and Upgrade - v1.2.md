@@ -423,3 +423,12 @@ The opening, connecting and saving of the tool are unchanged.
 - The name of the selected cycle is shown at the top of every page whose figures belong to a cycle, once there is more than one.
 - A cycle can be selected from the Cycles page as well as from the list at the top, and every open window of the tool in the same browser follows.
 - The guidance pages, the readiness guide, project mapping, and users and settings are shared by all cycles, so they do not change.
+
+## Update, v1.19: second-person approval, closing a cycle, one main number, gaps and actions
+
+- **Second-person approval.** Nobody approves a code they submitted themselves, one by one or in bulk. The code can still be returned. Review marks these codes and names another reviewer, or says that a team member needs the Reviewer role. Admin > Settings has a switch for the rule, on by default.
+- **Closing a cycle.** Closing first lists the codes awaiting review, returned, in draft and not started, open clarifications and unreviewed focal points' files. When codes are not approved a written reason is required; it stays on the cycle and in the change log.
+- **One main number.** Home, the pillar and department tiles and the trend now show overall compliance (all codes), as the Dashboard and the brief do. Fulfilment opens on approved answers only.
+- **Waiting files.** Focal points' files not reviewed yet appear on the Dashboard and in the management brief once their folder has been read.
+- **Gaps and actions (new page).** Each Partial or No on an approved code is listed automatically with the points lost. A gap takes an action, owner, due date, status, cause, remedy, priority and management decision; closing needs evidence, not pursuing needs a reason. Open actions follow into the next cycle, and a gap found again is marked recurring. The Dashboard, brief, Excel file (new sheet) and change log include it.
+- **Storage.** Actions are kept in `data/gaps.json`, read only by the pages that show them. If two people edit the same gap, the first save stays and the second person is told. One backup a day, 14 kept.

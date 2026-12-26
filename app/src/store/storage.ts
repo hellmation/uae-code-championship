@@ -1,6 +1,7 @@
 import type { AnswersFile, Config, ReviewsFile, AuditEntry, Snapshot } from '../types'
 import type { Inventories } from './evidenceLog'
 import type { Intake } from './intake'
+import type { GapsFile } from './gaps'
 import { defaultConfig, emptyReviews, migrateConfig, ensureAdmin } from './defaults'
 
 /** Moves data stored under a renamed cycle id to the new id. Returns true when something changed. */
@@ -32,6 +33,9 @@ export interface StorageAdapter {
   /** The focal points' files that were copied into the team's evidence folder (per code), shared by everyone. */
   readIntake(): Promise<Intake | null>
   writeIntake(v: Intake): Promise<void>
+  /** The gap register: the action, owner, date and proof of each gap, shared by everyone. */
+  readGaps(): Promise<GapsFile | null>
+  writeGaps(v: GapsFile): Promise<void>
   /** Set when the stored data belongs to a newer app version: every write is refused so an old file cannot damage it. */
   readOnly?: string
 }
@@ -211,6 +215,14 @@ export class FolderAdapter implements StorageAdapter {
   async writeInventories(v: Inventories) { this.guard(); await writeJson(await this.data(), 'evidence-inventory.json', v, false) }
   async readIntake() { return await readJson<Intake>(await this.data(), 'evidence-intake.json') }
   async writeIntake(v: Intake) { this.guard(); await writeJson(await this.data(), 'evidence-intake.json', v) }
+  async readGaps() { return await readJson<GapsFile>(await this.data(), 'gaps.json') }
+  async writeGaps(v: GapsFile) { this.guard(); const d = await this.data(); await this.checkVersion(d)
+    /* the first save of each day keeps the file as it was, with the last 14 days, beside the daily snapshots */
+    try { const b = await d.getDirectoryHandle('backups', { create: true }); const name = `gaps-${new Date().toISOString().slice(0, 10)}.json`; const disk = await readJson<GapsFile>(d, 'gaps.json')
+      if (disk && !(await exists(b, name))) { await writeJson(b, name, disk); const names: string[] = []
+        for await (const [n, h] of (b as unknown as AsyncIterable<[string, FileSystemHandle]>)) if (h.kind === 'file' && n.startsWith('gaps-')) names.push(n)
+        for (const n of names.sort().slice(0, Math.max(0, names.length - 14))) await b.removeEntry(n) } } catch { /* a backup never blocks a save */ }
+    await writeJson(d, 'gaps.json', v) }
 }
 
 /* ---------- local adapter ---------- */
@@ -242,6 +254,8 @@ export class LocalAdapter implements StorageAdapter {
   async writeInventories(v: Inventories) { try { localStorage.setItem(LS + ':inventory', JSON.stringify(v)) } catch { /* too large for this browser: the comparison then starts again from the next reading */ } }
   async readIntake(): Promise<Intake | null> { try { return JSON.parse(localStorage.getItem(LS + ':intake') || 'null') as Intake | null } catch { return null } }
   async writeIntake(v: Intake) { localStorage.setItem(LS + ':intake', JSON.stringify(v)) }
+  async readGaps(): Promise<GapsFile | null> { try { return JSON.parse(localStorage.getItem(LS + ':gaps') || 'null') as GapsFile | null } catch { return null } }
+  async writeGaps(v: GapsFile) { localStorage.setItem(LS + ':gaps', JSON.stringify(v)) }
   exportAll(): string { return JSON.stringify(this.read(), null, 1) }
   importAll(json: string) { this.write(JSON.parse(json)); this.cache = null }
 }

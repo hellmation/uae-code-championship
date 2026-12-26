@@ -20,10 +20,11 @@ import Ready from './pages/Ready'
 import Intro from './pages/Intro'
 import Sop from './pages/Sop'
 import Standings from './pages/Standings'
+import Gaps from './pages/Gaps'
 import Admin from './pages/Admin'
 
 declare global { interface Window { __leaveGuard?: () => boolean; __dirty?: () => boolean } }
-const PAGES = new Set(['home', 'my', 'browse', 'intro', 'sop', 'guide', 'ready', 'notes', 'code', 'dashboard', 'brief', 'fulfil', 'evidence', 'focal', 'standings', 'review', 'mapping', 'cycles', 'admin'])
+const PAGES = new Set(['home', 'my', 'browse', 'intro', 'sop', 'guide', 'ready', 'notes', 'code', 'dashboard', 'brief', 'fulfil', 'evidence', 'focal', 'standings', 'gaps', 'review', 'mapping', 'cycles', 'admin'])
 function useHash() {
   const [h, setH] = useState(location.hash.replace(/^#\/?/, ''))
   const prev = useRef(h); const skip = useRef(false); const target = useRef(0); const first = useRef(true)
@@ -67,6 +68,7 @@ export default function App() {
     case 'focal': body = <Evidence key="focal" source="focal" />; break
     case 'brief': body = <Brief />; break
     case 'standings': body = <Standings />; break
+    case 'gaps': body = <Gaps key={hash} />; break
     case 'review': body = <Review />; break
     case 'mapping': body = <Mapping />; break
     case 'cycles': body = <Cycles />; break

@@ -61,8 +61,8 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
   /* Order of the menu: Home, then what to read first (guidance), then where the work is done, then the results, then administration. */
   const top: Group = { label: '', bare: true, items: [['home', t('home'), 'home']] }
   const groups: Group[] = [
-    ...(slim ? [top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['focal', t('evArchiveFocal'), 'users'], ['notes', t('notes'), 'edit']] }, { label: '', rule: true, items: [['dashboard', t('followUp'), 'chart']] }] as Group[] : [
-    top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['notes', t('notes'), 'edit']] },
+    ...(slim ? [top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['gaps', t('gapActions'), 'alert'], ['focal', t('evArchiveFocal'), 'users'], ['notes', t('notes'), 'edit']] }, { label: '', rule: true, items: [['dashboard', t('followUp'), 'chart']] }] as Group[] : [
+    top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['gaps', t('gapActions'), 'alert'], ['notes', t('notes'), 'edit']] },
     { label: t('insights'), items: [['dashboard', t('dashboard'), 'chart'], ['brief', t('brief'), 'flag'], ['fulfil', t('fulfilment'), 'target'], ['evidence', t('evArchive'), 'folder'], ['focal', t('evArchiveFocal'), 'users'], ['standings', t('standings'), 'trophy']] }] as Group[]),
     ...(!isAdmin && canReview ? [{ label: t('administration'), items: [['review', t('review'), 'shield']] as [string, string, IconName][] }] : []),
     ...(isAdmin ? [{ label: t('administration'), items: [['review', t('review'), 'shield'], ['mapping', t('mapping'), 'map'], ['cycles', t('cycles'), 'calendar'], ['admin', t('admin'), 'settings']] as [string, string, IconName][] }] : []),
@@ -78,7 +78,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
     addEventListener('pointermove', move); addEventListener('pointerup', up)
   }
   const doRefresh = async () => { if (window.__leaveGuard && !window.__leaveGuard()) return; try { await refresh(); toast(t('refreshed'), 'ok') } catch { toast(t('storageError'), 'bad') } }
-  const doExport = async () => { if (!cycleId) return; setBusy(true); try { await exportWorkbook(snap!, cycleId, lang); toast(t('exportDone'), 'ok') } catch (e) { toast(t('exportFailed'), 'bad'); console.error(e) } finally { setBusy(false) } }
+  const doExport = async () => { if (!cycleId) return; setBusy(true); try { await exportWorkbook(snap!, cycleId, lang, await app.loadGaps()); toast(t('exportDone'), 'ok') } catch (e) { toast(t('exportFailed'), 'bad'); console.error(e) } finally { setBusy(false) } }
   const uname = lang === 'ar' ? user!.name_ar : user!.name_en
   /* Every page the person can open, for the search, the tab title and the keyboard shortcuts. */
   const showTip = (e: { currentTarget: HTMLElement }, text: string) => { if (!mini || innerWidth <= 1024) return; const b = e.currentTarget.getBoundingClientRect(); setTip({ text, y: b.top + b.height / 2 }) }

@@ -4,6 +4,9 @@ import { master, effective, rollup, fulfilRows, fulfilSum, departmentOf, deptNam
 import { PageHeader, PrintHeader, fmtPct, fmtDay } from '../components/ui'
 import { Icon } from '../components/icons'
 import type { WorkState } from '../types'
+import { useGaps, useWaitingFiles } from '../store/useGaps'
+import { GapBar } from '../components/GapsPanel'
+import { pickText } from '../i18n'
 
 /* Management brief: the state of the project on one page, for the moment someone asks "where are we?".
  * Every figure is read from the data as it stands when the page is opened; nothing is typed in by hand.
@@ -14,7 +17,7 @@ const DAY = 86400000
 
 export default function Brief() {
   const { lang, snap, cycleId, t } = useApp(); const cfg = snap!.config; const cy = cycleId!; const L = (ar: string, en: string) => lang === 'ar' ? ar : en
-  const cycle = cfg.cycles.find(c => c.id === cy)
+  const cycle = cfg.cycles.find(c => c.id === cy); const files = useWaitingFiles(); const { rows: gaps, totals: g } = useGaps()
   const d = useMemo(() => {
     const rows = master.codes.map(c => ({ c, e: effective(snap!, cy, c.id), dept: departmentOf(snap!, cy, c.id) || '', who: assigneeOf(c.id, cy, cfg) || '' }))
     const count = (xs: typeof rows) => { const m: Record<WorkState, number> = { approved: 0, submitted: 0, returned: 0, draft: 0, none: 0 }; for (const x of xs) m[x.e.state]++; return m }
@@ -47,6 +50,10 @@ export default function Brief() {
   if (d.st.none) points.push({ tone: d.st.none / N > 0.5 ? 'bad' : 'warn', text: L(`${d.st.none} كودًا لم يبدأ العمل عليها (${pc(d.st.none)}). أكثرها في: ${topOpen.map(x => `${dname(x.k)} (${x.s.none})`).join('، ')}.`, `${d.st.none} codes have not been started (${pc(d.st.none)}). Most are in: ${topOpen.map(x => `${dname(x.k)} (${x.s.none})`).join(', ')}.`) })
   if (idle.length) points.push({ tone: 'warn', text: L(`إدارات لم يبدأ أي كود من أكوادها: ${idle.map(x => `${dname(x.k)} (${x.n})`).join('، ')}.`, `Departments with none of their codes started: ${idle.map(x => `${dname(x.k)} (${x.n})`).join(', ')}.`) })
   if (d.waiting) points.push({ tone: 'info', text: L(`${d.waiting} كودًا بانتظار المراجعة${d.oldest ? `، أقدمها منذ ${d.oldest} يومًا` : ''}.`, `${d.waiting} codes are awaiting review${d.oldest ? `, the oldest for ${d.oldest} days` : ''}.`) })
+  if (files?.files) points.push({ tone: 'info', text: L(`${files.files} ملفًا من منسقي الإدارات بانتظار المراجعة، في ${files.codes} كودًا.`, `${files.files} ${files.files === 1 ? 'file' : 'files'} from the departments’ focal points waiting for review, in ${files.codes} ${files.codes === 1 ? 'code' : 'codes'}.`) })
+  if (g.decisions) points.unshift({ tone: 'warn', text: L(`${g.decisions} من الفجوات تنتظر قرار الإدارة.`, `${g.decisions} ${g.decisions === 1 ? 'gap is' : 'gaps are'} waiting for a management decision.`) })
+  if (g.late) points.unshift({ tone: 'bad', text: L(`${g.late} من إجراءات الفجوات تجاوزت موعدها.`, `${g.late} gap ${g.late === 1 ? 'action is past its' : 'actions are past their'} due date.`) })
+  if (g.open) points.push({ tone: 'warn', text: L(`${g.open} فجوة من ${g.all} بلا إجراء بعد (${Math.round(g.openLost).toLocaleString('en')} نقطة).`, `${g.open} of ${g.all} gaps ${g.open === 1 ? 'has' : 'have'} no action yet (${Math.round(g.openLost).toLocaleString('en')} points).`) })
   if (d.st.returned) points.push({ tone: 'warn', text: L(`${d.st.returned} كودًا أُعيدت للتعديل ولم يُعَد إرسالها.`, `${d.st.returned} codes were returned for changes and not sent back yet.`) })
   if (d.clar) points.push({ tone: 'info', text: L(`${d.clar} طلب توضيح بلا رد.`, `${d.clar} clarification requests have no reply.`) })
   if (d.noDept) points.push({ tone: 'warn', text: L(`${d.noDept} كودًا بلا إدارة مسؤولة.`, `${d.noDept} codes have no responsible department.`) })
@@ -82,6 +89,10 @@ export default function Brief() {
           <div className="brief-scroll" tabIndex={0} role="region" aria-label={L('المقيّم', 'Evaluator')}><table className="brief-tbl"><thead><tr><th>{L('المقيّم', 'Evaluator')}</th><th>{L('مُسند', 'Assigned')}</th><th>{stLabel.approved}</th><th>{L('قيد التنفيذ', 'In progress')}</th><th>{stLabel.none}</th><th>{L('التوزيع', 'Split')}</th></tr></thead>
             <tbody>{d.people.map(x => <tr key={x.k || '_'}><td>{uname(x.k)}</td><td className="num">{x.n}</td><td className="num ok">{x.s.approved}</td><td className="num">{inProg(x.s)}</td><td className="num">{x.s.none}</td><td><Bar s={x.s} n={x.n} /></td></tr>)}</tbody></table></div></section>
       </div>
+
+      {g.all > 0 && <section className="brief-card" id="brief-gaps"><h2>{t('gapActions')}</h2><GapBar g={g} />
+        <div className="brief-scroll mt-3" tabIndex={0} role="region" aria-label={L('أكبر الفجوات', 'Largest gaps')}><table className="brief-tbl"><thead><tr><th>{L('أكبر الفجوات بالنقاط', 'Largest gaps by points')}</th><th>{L('النقاط', 'Points')}</th><th>{L('الإدارة', 'Department')}</th><th>{L('الإجراء والمسؤول', 'Action and owner')}</th><th>{L('الموعد', 'Due')}</th></tr></thead>
+          <tbody>{gaps.filter(r => !r.fixed && !['closed', 'dropped'].includes(r.status)).slice(0, 5).map(r => <tr key={r.key}><td><b className="num">{r.code.id}</b> {pickText(lang, r.code.requirements.find(x => x.n === r.n)!)}</td><td className="num">{r.lost ? Math.round(r.lost) : '—'}</td><td>{dname(r.dept || '')}</td><td>{r.rec?.action ? `${r.rec.action} · ${r.rec.owner}` : L('لم يُحدد', 'Not set')}</td><td className={`num ${r.late ? 'bad' : ''}`}>{r.rec?.due ? fmtDay(r.rec.due, lang) : '—'}</td></tr>)}</tbody></table></div></section>}
 
       <section className="brief-card brief-open"><h2>{L('ما يحتاج متابعة أو قرارًا', 'What needs follow-up or a decision')}</h2>
         {points.length === 0 ? <p className="brief-none">{L('لا توجد نقاط مفتوحة.', 'Nothing is open.')}</p> : <ul className="brief-points">{points.map((x, i) => <li key={i} className={`p-${x.tone}`}>{x.text}</li>)}</ul>}</section>

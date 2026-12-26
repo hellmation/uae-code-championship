@@ -2,13 +2,15 @@ import { useMemo, type ReactNode } from 'react'
 import { FilterChip, FilterTabs } from '../components/filters'
 import { useViewState } from '../store/viewState'
 import { useApp } from '../store/state'
-import { master, rollup, codePoints, effective, codeScore, effectiveImpact, sortIds, isComplete, departmentOf, resolveDept, clarStatus, workdaysUntil, fulfilRows, fulfilSum, assigneeOf, evPartsPending, type FulfilRow } from '../store/scoring'
+import { ownWork, master, rollup, codePoints, effective, codeScore, effectiveImpact, sortIds, isComplete, departmentOf, resolveDept, clarStatus, workdaysUntil, fulfilRows, fulfilSum, assigneeOf, evPartsPending, type FulfilRow } from '../store/scoring'
 import { pick, pickDesc } from '../i18n'
 import { ImpactPill, PageHeader, fmtPct, tone, PrintHeader, Avatar, fmtDay, Pill, CountUp, RefreshButton } from '../components/ui'
 import { Bars, Columns, Donut, Heatmap, Stacked, Trend, TipRow, STATE_COLOR, Ring } from '../components/charts'
 import { Icon, type IconName } from '../components/icons'
 import { Calc } from '../components/Calc'
 import type { WorkState, EvidenceStrength, Code } from '../types'
+import { GapsPanel } from '../components/GapsPanel'
+import { useWaitingFiles } from '../store/useGaps'
 
 const heat = (v: number | null) => v === null ? 'var(--surface-2)' : v >= 80 ? 'var(--ok-soft)' : v >= 50 ? 'var(--warn-soft)' : 'var(--bad-soft)'
 const EV_COLOR: Record<string, string> = { conclusive: 'var(--ok)', editable: 'var(--warn)', unspecified: 'var(--info)', none: 'var(--bad)' }
@@ -25,7 +27,7 @@ function Card({ icon, title, hint, right, children, className = '' }: { icon: Ic
 }
 
 export default function Dashboard() {
-  const { t, lang, snap, cycleId, isAdmin } = useApp(); const cfg = snap!.config; const cy = cycleId!
+  const { t, lang, snap, user, cycleId, isAdmin } = useApp(); const waitingFiles = useWaitingFiles(); const cfg = snap!.config; const cy = cycleId!
   const urlView = new URLSearchParams(location.hash.split('?')[1] || '').get('view')
   const [vs, setVs] = useViewState('dashboard', { approvedOnly: false, cmp: '', allGaps: false, mode: 'count' as 'count' | 'pct', deptView: 'answers' as 'answers' | 'scores', view: 'exec' as 'exec' | 'analyst' }, { view: urlView === 'analyst' || urlView === 'exec' ? urlView : undefined }, true); const { approvedOnly, cmp, allGaps, mode, view } = vs
   /* a link such as #/dashboard?view=exec picks the view once; after a manual switch the address goes back to the plain page, so a reload keeps the user's own choice */
@@ -60,7 +62,7 @@ export default function Dashboard() {
   const gaps = useMemo(() => master.codes.map(c => ({ c, e: effective(snap!, cy, c.id) })).map(x => ({ ...x, s: codeScore(x.e.answer, x.c, cfg) })).filter(x => x.s !== null && x.s < 100 && (approvedOnly ? x.e.state === 'approved' : isComplete(x.e.answer, x.c)))
     .sort((a, b) => { return (codePoints(cfg, effectiveImpact(b.c, cfg)) - codePoints(cfg, effectiveImpact(a.c, cfg))) || (a.s! - b.s!) || sortIds(a.c.id, b.c.id) }), [snap, cy, cfg, approvedOnly])
   const trendCycles = useMemo(() => cfg.cycles.filter(c => (c.status === 'closed' && !c.test) || c.id === cy).sort((a, b) => a.start.localeCompare(b.start)), [cfg, cy])
-  const trend = useMemo(() => trendCycles.map(c => { const r = rollup(snap!, c.id, master.codes, true); return { readiness: r.total ? r.approved / r.total * 100 : 0, score: r.score, r } }), [trendCycles, snap])
+  const trend = useMemo(() => trendCycles.map(c => { const r = rollup(snap!, c.id, master.codes, true); return { readiness: r.total ? r.approved / r.total * 100 : 0, score: r.overall, r } }), [trendCycles, snap])
   const cname = (c: { name: string; name_en?: string }) => lang === 'ar' ? c.name : (c.name_en || c.name)
   const cmpName = cmp ? cname(cfg.cycles.find(c => c.id === cmp) || { name: cmp }) : ''
   const readiness = all.total ? (all.approved / all.total) * 100 : 0
@@ -99,7 +101,7 @@ export default function Dashboard() {
       {r.score === null ? <TipRow label={t('evaluatedScore')} value="—" /> : <><TipRow label={L2('النقاط المحققة', 'Points earned')} value={f1(r.scoredEarned)} /><TipRow label={L2('نقاط الأكواد المقيّمة', 'Points of assessed codes')} value={f1(r.scoredPossible)} />
         <div className="num font-bold mt-0.5 heat-calc" dir="ltr">{f1(r.scoredEarned)} ÷ {f1(r.scoredPossible)} = {fmtPct(r.score)}</div></>}</>}</div> }
   const trendMore = (i: number) => { const r = trend[i]?.r; if (!r) return null
-    return <><div className="num text-xs trend-calc" dir="ltr">{r.approved} ÷ {r.total} = {fmtPct(r.total ? r.approved / r.total * 100 : 0)}</div>{r.score !== null && <div className="num text-xs trend-calc" dir="ltr">{f1(r.scoredEarned)} ÷ {f1(r.scoredPossible)} = {fmtPct(r.score)}</div>}</> }
+    return <><div className="num text-xs trend-calc" dir="ltr">{r.approved} ÷ {r.total} = {fmtPct(r.total ? r.approved / r.total * 100 : 0)}</div><div className="num text-xs trend-calc" dir="ltr">{f1(r.earned)} ÷ {f1(r.possible)} = {fmtPct(r.overall)}</div></> }
   type AK = 'yes' | 'partial' | 'no' | 'na' | 'unanswered' | 'noEv'
   const ANS: { k: AK; label: string; color: string; tone: string; tip: string }[] = [
     { k: 'yes', label: t('yes'), color: ANSWER_COLOR.yes, tone: 'ok', tip: L2('متطلبات إجابتها «نعم»', 'Requirements answered Yes') },
@@ -133,6 +135,7 @@ export default function Dashboard() {
   const team = useMemo(() => cfg.users.filter(u => u.active).map(u => { const mine = effs.filter(x => x.who === u.id); const n = (st: WorkState) => mine.filter(x => x.e.state === st).length
     const last = mine.reduce((m, x) => x.e.answer && x.e.answer.updatedAt > m ? x.e.answer.updatedAt : m, ''); return { u, codes: mine.map(x => x.c), assigned: mine.length, none: n('none'), draft: n('draft'), returned: n('returned'), submitted: n('submitted'), approved: n('approved'), score: rollup(snap!, cy, mine.map(x => x.c), approvedOnly).score, evq: mine.filter(x => x.e.state !== 'none' && evPartsPending(x.e.answer) > 0).length, last } })
     .filter(r => r.assigned > 0).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.assigned - a.assigned), [cfg, effs, snap, cy, approvedOnly])
+  const ownWaiting = user!.role === 'admin' || user!.role === 'reviewer' ? awaiting.filter(x => ownWork(cfg, x.e.userId, user!.id)).length : 0
   const risks = [
     { key: 'high', label: t('riskHighNotStarted'), n: effs.filter(x => x.e.state === 'none' && x.imp === 'high').length, href: '#/browse?st=none&imp=high', tone: 'bad' as const },
     { key: 'evq', label: t('riskEvQ'), n: effs.filter(x => x.e.state !== 'none' && evPartsPending(x.e.answer) > 0).length, href: '#/browse', tone: 'warn' as const },
@@ -179,18 +182,19 @@ export default function Dashboard() {
       <div className="grid lg:grid-cols-3 gap-4 items-stretch">
         <div className="card p-5 flex items-start gap-3 fade-up" style={{ animationDelay: '100ms' }}><span className={`inline-grid place-items-center w-10 h-10 rounded-lg shrink-0 bg-${paceTone}-soft text-${paceTone}-ink`}><Icon name="clock" /></span>
           <div className="min-w-0 flex-1"><div className="label !mb-0 flex items-center gap-2">{t('timeline')}<Calc k="daysLeft" />{isAdmin && <a href="#/admin?tab=settings" className="ms-auto text-xs font-normal normal-case tracking-normal no-print" title={t('timelineEdit')}><Icon name="edit" style={{ width: 12, height: 12 }} /> {t('edit')}</a>}</div><div className="kpi-value num leading-tight">{daysLeft === null ? '—' : daysLeft < 0 ? t('overdue') : <><CountUp value={daysLeft} /> <span className="text-sm font-normal text-muted">{t('daysUnit')}</span></>}</div>
-            <div className="text-xs text-muted mt-0.5">{cycle && <>{t('dueOn')} {fmtDay(cycle.due, lang)} · {workdaysLeft} {t('workdayUnit')}</>}</div>
+            <div className="text-xs text-muted mt-0.5">{cycle && <>{t('dueOn')} {fmtDay(cycle.due, lang)} · {daysLeft !== null && daysLeft < 0 ? L2(`متأخر ${-daysLeft} يومًا`, `${-daysLeft} days late`) : <>{workdaysLeft} {t('workdayUnit')}</>}</>}</div>
             <div className="flex flex-wrap items-center gap-2 mt-2 text-xs"><span className="shrink-0"><Pill kind={paceTone}>{remaining === 0 ? t('allCaughtUp') : paceTone === 'ok' ? t('onTrack') : paceTone === 'warn' ? t('atRisk') : t('behind')}</Pill></span><span className="text-muted num">{t('neededPerDay')} {needPerDay.toFixed(1)} · {t('last7')} {recent7}</span><Calc k="pace" live={() => <><ul><li>{t('remaining')}: <b className="num">{remaining}</b> · {t('workdayUnit')}: <b className="num">{workdaysLeft}</b></li></ul><bdi dir="ltr" className="calc">{remaining} ÷ {workdaysLeft || 1} = {needPerDay.toFixed(1)}</bdi><ul><li>{t('last7')}: <b className="num">{recent7}</b></li></ul><bdi dir="ltr" className="calc">{recent7} ÷ 5 = {recentPerDay.toFixed(1)}</bdi><bdi dir="ltr" className="calc res">{recentPerDay.toFixed(1)} ÷ {needPerDay.toFixed(1)} = {needPerDay ? Math.round(recentPerDay / needPerDay * 100) : 100}%</bdi></>} /></div></div></div>
         <div className="card p-5 fade-up" style={{ animationDelay: '150ms' }}><div className="label">{t('actionRequired')}</div>
           <div className="flex flex-col gap-1.5 mt-1">
-            {[{ n: awaiting.length, label: t('awaitingReview'), sub: awaiting.length ? `${t('oldestWaiting')} ${oldest(awaiting)} ${t('daysUnit')}` : '', href: '#/review', k: 'info' as const }, { n: openClar, label: t('openClarifications'), sub: '', href: '#/review?tab=clar', k: 'flag' as const }, { n: returnedP.length, label: t('returnedPending'), sub: returnedP.length ? `${t('oldestWaiting')} ${oldest(returnedP)} ${t('daysUnit')}` : '', href: '#/browse?st=returned', k: 'warn' as const }].map(a =>
+            {[{ n: awaiting.length, label: t('awaitingReview'), sub: awaiting.length ? `${t('oldestWaiting')} ${oldest(awaiting)} ${t('daysUnit')}${ownWaiting ? ` · ${L2(`${ownWaiting} من إرسالك يعتمدها مراجع آخر`, `${ownWaiting} are your own, for another reviewer`)}` : ''}` : '', href: '#/review', k: 'info' as const }, { n: openClar, label: t('openClarifications'), sub: '', href: '#/review?tab=clar', k: 'flag' as const }, { n: returnedP.length, label: t('returnedPending'), sub: returnedP.length ? `${t('oldestWaiting')} ${oldest(returnedP)} ${t('daysUnit')}` : '', href: '#/browse?st=returned', k: 'warn' as const }, ...(waitingFiles ? [{ n: waitingFiles.files, label: L2('ملفات المنسقين بانتظار المراجعة', 'Focal points’ files to review'), sub: waitingFiles.files ? L2(`في ${waitingFiles.codes} كودًا`, `in ${waitingFiles.codes} codes`) : '', href: '#/focal', k: 'info' as const }] : [])].map(a =>
               <a key={a.label} href={a.href} className={`flex items-center gap-3 no-underline rounded-lg px-2 py-1.5 -mx-2 hover:bg-surface-2 ${a.n ? 'text-fg' : 'text-muted'}`}><span className={`num text-xl font-bold w-10 text-center rounded-md ${a.n ? `bg-${a.k}-soft text-${a.k}-ink` : 'bg-surface-2'}`}>{a.n}</span><span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-snug">{a.label}</span>{a.sub && <span className="block text-xs text-muted">{a.sub}</span>}</span><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} className="text-muted shrink-0" /></a>)}
-            {awaiting.length + openClar + returnedP.length === 0 && <div className="text-xs text-ok-ink">{t('nothingPending')}</div>}
+            {awaiting.length + openClar + returnedP.length + (waitingFiles?.files || 0) === 0 && <div className="text-xs text-ok-ink">{t('nothingPending')}</div>}
           </div></div>
         <Card icon="alert" title={t('risks')} hint={t('risksHint')}>
           <div className="flex flex-col gap-1">{risks.map(r => <a key={r.key} href={r.href} className={`flex items-center gap-3 no-underline rounded-lg px-2 py-2 -mx-2 hover:bg-surface-2 ${r.n ? 'text-fg' : 'text-muted'}`}><span className={`num text-lg font-bold w-10 text-center rounded-md ${r.n ? `bg-${r.tone}-soft text-${r.tone}-ink` : 'bg-surface-2'}`}>{r.n}</span><span className="text-sm flex-1 min-w-0">{r.label}</span><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} className="text-muted shrink-0" /></a>)}</div>
         </Card>
       </div>
+      <GapsPanel />
       <h2 className="sec-title !mb-0 mt-4">{L2('من المسؤول، وأين', 'Who is responsible, and where')}</h2>
       <Card icon="users" title={t('resultsByDept')} hint={vs.deptView === 'answers' ? L2('لكل إدارة مسؤولة: كم متطلبًا من أكوادها إجابته نعم أو جزئي أو لا، وكم لم يُقيَّم بعد، وكم إجابة «نعم» أو «جزئي» بلا دليل مرفق.', 'For each responsible department: how many requirements of its codes are answered Yes, Partial or No, how many are not evaluated yet, and how many Yes or Partial answers have no evidence attached.') : t('resultsByDeptHint')} className="overflow-x-auto"
         right={<span className="no-print shrink-0"><FilterTabs label={t('resultsByDept')} value={vs.deptView} onChange={k => setVs({ deptView: k })} tabs={[{ k: 'answers', label: L2('نتائج الإجابات', 'Answer results') }, { k: 'scores', label: L2('الامتثال والاستيفاء', 'Compliance and fulfilment') }]} /></span>}>
@@ -212,10 +216,10 @@ export default function Dashboard() {
         </div>)}</div>
       </Card>
       <h2 className="sec-title !mb-0 mt-4">{L2('الاتجاه', 'Direction')}</h2>
-            <Card icon="chart" title={<>{t('trend')}<Calc k="trend" live={() => <><table><thead><tr><th>{L2('الدورة', 'Cycle')}</th><th>{t('readiness')}</th><th>{t('compliance')}</th></tr></thead><tbody>{trendCycles.map((c, i) => { const r = trend[i].r
-                return <tr key={c.id}><td><bdi dir="ltr">{c.id}</bdi></td><td className="num" dir="ltr">{r.approved} ÷ {r.total} = {fmtPct(r.total ? r.approved / r.total * 100 : 0)}</td><td className="num" dir="ltr">{r.score === null ? '—' : <>{f1(r.scoredEarned)} ÷ {f1(r.scoredPossible)} = {fmtPct(r.score)}</>}</td></tr> })}</tbody></table>
-              <ul><li>{L2('الجاهزية: أكواد معتمدة ÷ كل الأكواد. الامتثال: نقاط محققة ÷ نقاط الأكواد المعتمدة.', 'Readiness: approved codes ÷ all codes. Compliance: points earned ÷ points of the approved codes.')}</li></ul></>} /></>} hint={trendCycles.length < 2 ? t('noClosedCycles') : undefined}>
-              <Trend more={trendMore} labels={trendCycles.map(c => c.id)} series={[{ name: t('readiness'), color: 'var(--accent)', values: trend.map(x => x.readiness) }, { name: t('compliance'), color: 'var(--ok)', values: trend.map(x => x.score) }]} />
+            <Card icon="chart" title={<>{t('trend')}<Calc k="trend" live={() => <><table><thead><tr><th>{L2('الدورة', 'Cycle')}</th><th>{t('readiness')}</th><th>{t('overallCompliance')}</th></tr></thead><tbody>{trendCycles.map((c, i) => { const r = trend[i].r
+                return <tr key={c.id}><td><bdi dir="ltr">{c.id}</bdi></td><td className="num" dir="ltr">{r.approved} ÷ {r.total} = {fmtPct(r.total ? r.approved / r.total * 100 : 0)}</td><td className="num" dir="ltr">{f1(r.earned)} ÷ {f1(r.possible)} = {fmtPct(r.overall)}</td></tr> })}</tbody></table>
+              <ul><li>{L2('الجاهزية: أكواد معتمدة ÷ كل الأكواد. الامتثال الكلي: نقاط الأكواد المعتمدة المحققة ÷ نقاط كل الأكواد.', 'Readiness: approved codes ÷ all codes. Overall compliance: points earned by approved codes ÷ points of all codes.')}</li></ul></>} /></>} hint={trendCycles.length < 2 ? t('noClosedCycles') : undefined}>
+              <Trend more={trendMore} labels={trendCycles.map(c => c.id)} series={[{ name: t('readiness'), color: 'var(--accent)', values: trend.map(x => x.readiness) }, { name: t('overallCompliance'), color: 'var(--ok)', values: trend.map(x => x.score) }]} />
             </Card>
       <div className="dash-more no-print"><span>{L2('للتفاصيل: الأشخاص، الإجابات، الأدلة والفجوات.', 'For the detail: people, answers, evidence and gaps.')}</span><button type="button" className="btn btn-sm" onClick={() => setView('analyst')}><Icon name="chart" />{viewName.analyst}</button></div>
       </div> : <div className="flex flex-col gap-4">

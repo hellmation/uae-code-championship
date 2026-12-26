@@ -9,6 +9,7 @@ import { Field } from '../components/Field'
 import { Donut, STATE_COLOR, Ring } from '../components/charts'
 import type { WorkState } from '../types'
 import { readRecent } from '../store/local'
+import { useGaps } from '../store/useGaps'
 import { ASSESSOR_ASKS } from './Ready'
 
 export default function Home() {
@@ -28,6 +29,7 @@ export default function Home() {
     for (const c of mineCodes) { const e = effective(snap!, cy, c.id); if (e.state !== 'none' && evPartsPending(e.answer) > 0) evq++; if (e.state === 'returned') returned++; else if (e.state === 'draft') drafts++; else if (e.state === 'none') unanswered++
       for (const r of c.requirements) { const it = e.answer?.items[String(r.n)]; if (it?.clarify?.flag && snap!.reviews.clarifications?.[cy]?.[c.id]?.[String(r.n)]) replies++ } }
     return { returned, drafts, unanswered, replies, evq } }, [mineCodes, snap, cy])
+  const { rows: gapList } = useGaps(); const lateGaps = gapList.filter(g => g.late && g.assignee === user!.id).length
   const recent = useMemo(() => readRecent(user!.id).slice(0, 6), [user])
   /* one of the assessor's questions each day, from the readiness guide */
   const ask = ASSESSOR_ASKS[Math.floor(Date.now() / 86400000) % ASSESSOR_ASKS.length][lang === 'ar' ? 0 : 1]
@@ -38,7 +40,7 @@ export default function Home() {
   const cname = cycle ? (lang === 'ar' ? cycle.name : (cycle.name_en || cycle.name)) : ''
   type Act = { n: number; label: string; href: string; icon: 'alert' | 'edit' | 'question' | 'tasks'; kind: 'bad' | 'warn' | 'flag' | 'muted' }
   const actions: Act[] = ([
-    { n: acts.returned, label: t('returnedToYou'), href: '#/my?f=returned', icon: 'alert', kind: 'bad' }, { n: acts.replies, label: t('awaitingYourReply'), href: '#/my?f=clarify', icon: 'question', kind: 'flag' },
+    { n: acts.returned, label: t('returnedToYou'), href: '#/my?f=returned', icon: 'alert', kind: 'bad' }, { n: acts.replies, label: t('awaitingYourReply'), href: '#/my?f=clarify', icon: 'question', kind: 'flag' }, { n: lateGaps, label: lang === 'ar' ? 'إجراءات متأخرة لفجوات أكوادك' : 'Late actions on gaps in your codes', href: '#/gaps?f=late&who=' + user!.id, icon: 'alert', kind: 'bad' },
     { n: acts.evq, label: t('answerEvQ'), href: '#/my?f=evq', icon: 'question', kind: 'warn' }, { n: acts.drafts, label: t('continueDraft'), href: '#/my?f=draft', icon: 'edit', kind: 'warn' }, { n: acts.unanswered, label: t('notStarted'), href: '#/my?f=none', icon: 'tasks', kind: 'muted' }] as Act[]).filter(a => a.n > 0)
   return (
     <div>
@@ -53,7 +55,7 @@ export default function Home() {
           </div>
           <div className="home-kpis flex items-center gap-4">
             <div className="home-kpi text-end text-sm"><div className="text-muted">{t('readiness')}<Calc k="readiness" /></div><div className="num font-bold text-lg">{fmtPct(all.total ? (all.approved / all.total) * 100 : 0)}</div></div>
-            <div className="home-kpi text-end text-sm"><div className="text-muted">{t('compliance')}<Calc k="assessed" approvedOnly /></div><div className="num font-bold text-lg">{fmtPct(all.score)}</div></div>
+            <div className="home-kpi text-end text-sm"><div className="text-muted">{t('overallCompliance')}<Calc k="overall" /></div><div className="num font-bold text-lg">{fmtPct(all.overall)}</div></div>
             <a className="btn btn-primary no-underline !py-2.5 !px-5" href="#/my"><Icon name="tasks" />{t('goToMyWork')} ({mine.total})</a>
           </div>
         </div>
@@ -70,19 +72,19 @@ export default function Home() {
             <div className="flex items-center justify-between mb-3"><h2 className="card-title"><Icon name="layers" className="text-accent-ink" />{t('thePillars')}</h2><span className="text-xs text-muted">{master.subpillars.length} {t('subpillarsCount')} · {master.codes.length} {t('codesCount')}</span></div>
             <div className="home-tiles grid sm:grid-cols-2 gap-3">{byPillar.map(({ p, r, subs }) => { const codes = master.codes.filter(c => c.pillar === p.id); return <div key={p.id} className="tile-link text-fg rounded-lg border border-line p-3 flex gap-3 hover:bg-surface-2 transition-colors">
               <span className="display text-3xl font-bold text-accent-ink num leading-none w-8">{p.id}</span>
-              <span className="flex-1 min-w-0"><a className="tile-a block font-semibold leading-tight" href={'#/browse?p=' + p.id}>{pick(lang, p)}</a><span className="block text-xs text-muted mt-0.5 mb-2">{subs} {t('subpillarsCount')} · {r.total} {t('codesCount')}</span><Bar value={r.approved} max={r.total} thin /><span className="flex justify-between text-xs mt-1"><span className="text-muted num"><Calc k="approvedOf" codes={codes}>{`${r.approved}/${r.total}`}</Calc> {t('approved')}</span><span className={`num font-semibold text-${tone(r.score)}-ink`}><Calc k="assessed" codes={codes} approvedOnly>{fmtPct(r.score)}</Calc></span></span></span></div> })}</div>
+              <span className="flex-1 min-w-0"><a className="tile-a block font-semibold leading-tight" href={'#/browse?p=' + p.id}>{pick(lang, p)}</a><span className="block text-xs text-muted mt-0.5 mb-2">{subs} {t('subpillarsCount')} · {r.total} {t('codesCount')}</span><Bar value={r.approved} max={r.total} thin /><span className="flex justify-between text-xs mt-1"><span className="text-muted num"><Calc k="approvedOf" codes={codes}>{`${r.approved}/${r.total}`}</Calc> {t('approved')}</span><span className={`num font-semibold text-${tone(r.overall)}-ink`} title={t('overallCompliance')}><Calc k="overall" codes={codes}>{fmtPct(r.overall)}</Calc></span></span></span></div> })}</div>
           </section>
           <section className="card pad">
             <div className="flex items-center justify-between mb-3"><h2 className="card-title"><Icon name="users" className="text-accent-ink" />{t('theDepartments')}</h2><span className="text-xs text-muted">{byDept.filter(d => d.k !== '_none').length} {t('departmentsCount')} · {master.codes.length} {t('codesCount')}</span></div>
             <div className="home-tiles grid sm:grid-cols-2 gap-3">{byDept.map(({ k, name, r, codes }) => <div key={k} className="tile-link text-fg rounded-lg border border-line p-3 flex gap-3 hover:bg-surface-2 transition-colors">
               <span className={`inline-grid place-items-center w-9 h-9 rounded-full shrink-0 ${k === '_none' ? 'bg-surface-2 text-muted' : 'bg-accent-soft text-accent-ink'}`}><Icon name={k === '_none' ? 'alert' : 'users'} style={{ width: 17, height: 17 }} /></span>
-              <span className="flex-1 min-w-0"><a className={`tile-a block font-semibold leading-tight ${k === '_none' ? 'text-muted' : ''}`} href={k === '_none' ? '#/browse' : '#/browse?dep=' + k}>{name}</a><span className="block text-xs text-muted mt-0.5 mb-2">{r.total} {t('codesCount')} · <Calc k="share" codes={codes}>{`${r.total / master.codes.length * 100 < 1 ? '<1' : Math.round(r.total / master.codes.length * 100)}%`}</Calc> {t('ofTheCode')}</span><Bar value={r.approved} max={r.total} thin /><span className="flex justify-between text-xs mt-1"><span className="text-muted num"><Calc k="approvedOf" codes={codes}>{`${r.approved}/${r.total}`}</Calc> {t('approved')}</span><span className={`num font-semibold text-${tone(r.score)}-ink`}><Calc k="assessed" codes={codes} approvedOnly>{fmtPct(r.score)}</Calc></span></span></span></div>)}</div>
+              <span className="flex-1 min-w-0"><a className={`tile-a block font-semibold leading-tight ${k === '_none' ? 'text-muted' : ''}`} href={k === '_none' ? '#/browse' : '#/browse?dep=' + k}>{name}</a><span className="block text-xs text-muted mt-0.5 mb-2">{r.total} {t('codesCount')} · <Calc k="share" codes={codes}>{`${r.total / master.codes.length * 100 < 1 ? '<1' : Math.round(r.total / master.codes.length * 100)}%`}</Calc> {t('ofTheCode')}</span><Bar value={r.approved} max={r.total} thin /><span className="flex justify-between text-xs mt-1"><span className="text-muted num"><Calc k="approvedOf" codes={codes}>{`${r.approved}/${r.total}`}</Calc> {t('approved')}</span><span className={`num font-semibold text-${tone(r.overall)}-ink`} title={t('overallCompliance')}><Calc k="overall" codes={codes}>{fmtPct(r.overall)}</Calc></span></span></span></div>)}</div>
           </section>
         </div>
         <div className="flex flex-col gap-4">
           <section className="card pad">
             <div className="label">{t('currentCycle')}<Calc k="daysLeft" /></div><div className="font-semibold text-lg leading-tight">{cname}</div>
-            <div className="flex items-center gap-4 mt-3"><Ring value={elapsed} size={76} tone="info" label={String(daysLeft !== null && daysLeft >= 0 ? daysLeft : 0)} sub={t('days')} /><div className="text-sm"><div className="text-muted">{t('dueDate')}</div><div className="font-semibold"><bdi>{fmtDay(cycle?.due, lang)}</bdi></div><div className={`mt-1 ${daysLeft !== null && daysLeft < 0 ? 'text-bad' : 'text-muted'}`}>{daysLeft !== null && daysLeft >= 0 ? `${daysLeft} ${t('daysLeft')}` : t('overdue')}</div></div></div>
+            <div className="flex items-center gap-4 mt-3"><Ring value={elapsed} size={76} tone="info" label={String(daysLeft !== null && daysLeft >= 0 ? daysLeft : 0)} sub={t('days')} /><div className="text-sm"><div className="text-muted">{t('dueDate')}</div><div className="font-semibold"><bdi>{fmtDay(cycle?.due, lang)}</bdi></div><div className={`mt-1 ${daysLeft !== null && daysLeft < 0 ? 'text-bad' : 'text-muted'}`}>{daysLeft !== null && daysLeft >= 0 ? `${daysLeft} ${t('daysLeft')}` : <>{t('overdue')} · <span className="num">{-daysLeft! || 1}</span> {t('days')}</>}</div></div></div>
           </section>
           <section className="card pad flex flex-wrap items-center justify-around gap-3" title={t('overallHint')}>
             <div className="relative"><Calc className="calc-corner" k="readiness" /><Donut legend={false} size={144} total={master.codes.length} center={[fmtPct(all.total ? (all.approved / all.total) * 100 : 0), t('readiness')]}

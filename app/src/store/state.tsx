@@ -7,6 +7,7 @@ import { diffInventory, type FolderDiff } from './evidenceLog'
 import type { ScanResult } from './evidenceFolder'
 import { intakeFor } from './cycles'
 import { emptyIntake, mergeIntake, type IntakeFile, type IntakeShared } from './intake'
+import { diffGaps, emptyGaps, mergeGaps, type GapRecord, type GapsFile } from './gaps'
 import { t as tr, type Key } from '../i18n'
 
 type Theme = 'light' | 'dark' | 'system'
@@ -35,6 +36,11 @@ interface Ctx {
   loadIntake: (maxAgeMs?: number) => Promise<IntakeShared | null>
   /** Records files copied from the focal points' folder (`from`) into the team's folder (`to`) and writes them to the change log. */
   recordIntake: (add: Record<string, IntakeFile[]>, from: string, to: string) => Promise<void>
+  /** The gap register. Read on demand by the pages that show it, never at start-up. */
+  gaps: GapsFile | null
+  loadGaps: (maxAgeMs?: number) => Promise<GapsFile | null>
+  /** `base`: when each record was last saved as this person saw it, so a colleague's newer change is never overwritten. */
+  saveGaps: (patch: Record<string, GapRecord>, base: Record<string, string>) => Promise<void>
   myAnswers: AnswersFile | null
 }
 const C = createContext<Ctx>(null as unknown as Ctx)
@@ -256,11 +262,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (changes.length) await audit([{ at, by: userId || '?', action: 'evidence-intake', target: from, detail: to, page: where(), changes: changes.length > 400 ? [...changes.slice(0, 400), { f: 'folder.more', to: String(changes.length - 400) }] : changes }])
   }, [adapter, audit, userId, enqueue])
 
+  const [gaps, setGaps] = useState<GapsFile | null>(null); const gapsRead = useRef<{ at: number; by: StorageAdapter | null }>({ at: 0, by: null })
+  const loadGaps = useCallback(async (maxAgeMs = 0): Promise<GapsFile | null> => {
+    if (!adapter) return null; if (maxAgeMs && gapsRead.current.by === adapter && Date.now() - gapsRead.current.at < maxAgeMs) return null
+    try { const v = await enqueue(() => adapter.readGaps()); const f = v && v.items ? v : emptyGaps(); gapsRead.current = { at: Date.now(), by: adapter }; setGaps(f); return f } catch { return null }
+  }, [adapter, enqueue])
+  const saveGaps = useCallback(async (patch: Record<string, GapRecord>, base: Record<string, string>) => {
+    if (!adapter) return; const s0 = snapRef.current; let before: Record<string, GapRecord> = {}; let clash: string[] = []
+    try { const file = await enqueue(async () => { const disk = await adapter.readGaps(); before = disk?.items || {}; const m = mergeGaps(disk, patch, base, now()); clash = m.clash; if (Object.keys(patch).length > clash.length) await adapter.writeGaps(m.file); return Object.keys(patch).length > clash.length ? m.file : disk || emptyGaps() })
+      gapsRead.current = { at: Date.now(), by: adapter }; setGaps(file) }
+    catch (e) { if (e instanceof ReadOnlyError) { setError(e.message); throw new Error(tr(lang, 'readOnlyData')) } throw e }
+    const done = Object.fromEntries(Object.entries(patch).filter(([id]) => !clash.includes(id)))
+    const changes = s0 ? diffGaps(s0.config, before, done) : []
+    if (changes.length) await audit([{ at: now(), by: userId || '?', action: 'gaps', target: Object.keys(done).slice(0, 40).join(', '), page: where(), changes: changes.length > 400 ? changes.slice(0, 400) : changes }])
+    if (clash.length) throw new Error(tr(lang, 'gapClash'))
+  }, [adapter, audit, userId, enqueue, lang])
+
   const value: Ctx = {
     lang, setLang: setLangS, t: (k) => tr(lang, k), theme, setTheme: setThemeS,
     adapter, snap, loading, error, lastSync, user, setUserId: (id) => { setUserIdS(id); ss.set('userId', id || ''); if (id) ls.set('lastUserId', id) },
     cycleId: effCycle, setCycleId: (id) => { setCycleIdS(id); ls.set('cycleId', id); setMovedTo(null); const cur = snapRef.current?.config.currentCycleId; if (cur) { setFollowed(cur); ls.set('cycleFollowed', cur) } }, movedTo, clearMoved: () => setMovedTo(null), isAdmin, canReview,
-    connectFolder, reconnect, useLocal, refresh, needsReconnect, saveConfig, saveMyAnswer, saveMyNote, saveMyDepartment, saveReviews, recordFolderScan, intake, loadIntake, recordIntake,
+    connectFolder, reconnect, useLocal, refresh, needsReconnect, saveConfig, saveMyAnswer, saveMyNote, saveMyDepartment, saveReviews, recordFolderScan, intake, loadIntake, recordIntake, gaps, loadGaps, saveGaps,
     myAnswers: userId && snap ? snap.answers[userId] || null : null,
   }
   return <C.Provider value={value}>{children}</C.Provider>

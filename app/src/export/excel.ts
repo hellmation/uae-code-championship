@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs'
 import { AUDIT_GROUP, auditField, auditGroupOf, auditSubject, auditValue } from '../store/auditDiff'
 import type { Lang, Snapshot, Code } from '../types'
+import { CAUSE, DECISION, GSTATUS, REMEDY, gapRows, type GapsFile } from '../store/gaps'
 import { master, listedPartners, criteriaOf, codePoints, effective, codeScore, effectiveImpact, assigneeOf, rollup, standings, deptStandings, sortIds, subById, pillarById, departmentOf, resolveDept, supportDepartments, fulfilRows, fulfilSum, type FulfilRow } from '../store/scoring'
 
 let LANG: Lang = 'ar'
@@ -21,7 +22,7 @@ const iso = (s?: string | null) => { if (!s) return null; const d = new Date(s);
 const day = (s?: string | null) => s ? new Date(s + 'T00:00:00') : null
 const YN = (b: boolean) => b ? H('نعم', 'Yes') : H('لا', 'No')
 
-export async function exportWorkbook(snap: Snapshot, cycleId: string, lang: Lang) {
+export async function exportWorkbook(snap: Snapshot, cycleId: string, lang: Lang, gaps: GapsFile | null = null) {
   LANG = lang
   const cfg = snap.config; const cycle = cfg.cycles.find(c => c.id === cycleId)
   const wb = new ExcelJS.Workbook(); wb.creator = H('بطولة كود الإمارات', 'UAE Code Championship'); wb.created = new Date()
@@ -223,6 +224,10 @@ export async function exportWorkbook(snap: Snapshot, cycleId: string, lang: Lang
   table(['الفجوات', 'Gaps'], 'Gaps', [CY, { h: ['الترتيب', 'Order'], w: 6 }, { h: ['رقم المحور', 'Pillar #'], w: 7 }, { h: ['المحور', 'Pillar'], w: 24 }, { h: ['الكود', 'Code ID'], w: 9 }, { h: ['نص الكود', 'Code text'], w: 55 }, { h: ['مستوى الأثر', 'Impact'], w: 11 }, { h: ['نقاط الأثر', 'Impact points'], w: 7 }, { h: ['نتيجة الكود', 'Code score'], w: 9, fmt: NUM }, { h: ['الفجوة المرجحة', 'Weighted gap'], w: 9, fmt: NUM }, { h: ['المتطلبات غير المستوفاة', 'Unmet requirements'], w: 60 }, { h: ['المشروع الرئيسي', 'Primary project'], w: 24 }, { h: ['المُسند إليه', 'Assignee'], w: 18 }, { h: ['حالة الكود', 'State'], w: 12 }, { h: ['يُحتسب رسمياً', 'Counts officially'], w: 9 }],
     facts.filter(f => f.score !== null && f.score < 100 && (f.complete || f.e.state === 'approved')).sort((a, b) => (b.w - a.w) || (a.score! - b.score!)).map(f => [cycleId, order.get(f.c.id), Number(f.c.pillar), nm(pillarById.get(f.c.pillar)!), f.c.id, desc(f.c), L(IMP_T, f.imp), f.w, Math.round(f.score! * 10) / 10, Math.round((100 - f.score!) * f.w * 10) / 10,
       f.c.requirements.filter(r => { const s0 = f.a?.items[String(r.n)]?.status; return s0 === 'no' || s0 === 'partial' }).map(r => `${r.n}. ${txt(r)} (${L(STATUS_T, f.a!.items[String(r.n)].status)})`).join('\n'), pname(f.primary), uname(f.assignee) || H('غير مُسند', 'Unassigned'), L(STATE_T, f.e.state), YN(f.e.state === 'approved')]))
+
+  /* ---------- 9b. Gap register: one row per requirement, with its action ---------- */
+  table(['الفجوات والإجراءات', 'Gaps and actions'], 'GapActions', [CY, { h: ['الكود', 'Code ID'], w: 9 }, { h: ['رقم المتطلب', 'Req #'], w: 6 }, { h: ['المتطلب', 'Requirement'], w: 48 }, { h: ['مستوى الأثر', 'Impact'], w: 11 }, { h: ['الإجابة', 'Answer'], w: 9 }, { h: ['ما ينقص (ملاحظة المقيّم)', 'What is missing (evaluator note)'], w: 34 }, { h: ['نقاط مفقودة', 'Points lost'], w: 8, fmt: NUM }, { h: ['المقيّم', 'Evaluator'], w: 18 }, { h: ['حالة الفجوة', 'Gap status'], w: 13 }, { h: ['متأخر', 'Late'], w: 7 }, { h: ['الإجراء', 'Action'], w: 40 }, { h: ['الإدارة المنفذة', 'Action department'], w: 26 }, { h: ['المسؤول', 'Owner'], w: 20 }, { h: ['الموعد', 'Due'], w: 11, fmt: 'yyyy-mm-dd' }, { h: ['السبب الجذري', 'Root cause'], w: 20 }, { h: ['نوع المعالجة', 'Remedy type'], w: 16 }, { h: ['الأولوية', 'Priority'], w: 8 }, { h: ['قرار الإدارة', 'Management decision'], w: 22 }, { h: ['دليل الإغلاق', 'Closing evidence'], w: 34 }, { h: ['سبب عدم التنفيذ', 'Reason not pursued'], w: 28 }, { h: ['ملاحظات', 'Notes'], w: 28 }, { h: ['من دورة سابقة', 'From an earlier cycle'], w: 16 }, { h: ['متكررة', 'Recurring'], w: 9 }],
+    gapRows(snap, cycleId, gaps).map(r => [cycleId, r.code.id, r.n, txt(r.code.requirements.find(x => x.n === r.n)!), L(IMP_T, r.impact), L(STATUS_T, r.answer), r.note, r.lost, uname(r.assignee), r.fixed ? H('أصبحت «نعم»', 'Now Yes') : H(...GSTATUS[r.status]), YN(r.late), r.rec?.action || '', dname(r.dept), r.rec?.owner || '', day(r.rec?.due), r.rec?.cause ? H(...CAUSE[r.rec.cause]) : '', r.rec?.remedy ? H(...REMEDY[r.rec.remedy]) : '', r.rec?.priority ?? null, r.rec?.decision ? H(...DECISION[r.rec.decision]) : '', r.rec?.proof ? `${r.rec.proof.title}: ${r.rec.proof.url}` : '', r.rec?.reason || '', r.rec?.note || '', r.from ? cname(r.from) : '', YN(r.again)]))
 
   /* ---------- 10. Clarifications ---------- */
   table(['طلبات التوضيح', 'Clarifications'], 'Clarifications', [CY, { h: ['الكود', 'Code ID'], w: 9 }, { h: ['رقم المتطلب', 'Req #'], w: 6 }, { h: ['المتطلب', 'Requirement'], w: 50 }, { h: ['السؤال', 'Question'], w: 40 }, { h: ['المقيّم', 'Evaluator'], w: 18 }, { h: ['تاريخ الطلب', 'Raised at'], w: 17, fmt: DATE }, { h: ['الرد', 'Reply'], w: 40 }, { h: ['رد بواسطة', 'Replied by'], w: 18 }, { h: ['تاريخ الرد', 'Replied at'], w: 17, fmt: DATE }, { h: ['الحالة', 'Status'], w: 10 }],
