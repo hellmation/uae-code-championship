@@ -432,3 +432,13 @@ The opening, connecting and saving of the tool are unchanged.
 - **Waiting files.** Focal points' files not reviewed yet appear on the Dashboard and in the management brief once their folder has been read.
 - **Gaps and actions (new page).** Each Partial or No on an approved code is listed automatically with the points lost. A gap takes an action, owner, due date, status, cause, remedy, priority and management decision; closing needs evidence, not pursuing needs a reason. Open actions follow into the next cycle, and a gap found again is marked recurring. The Dashboard, brief, Excel file (new sheet) and change log include it.
 - **Storage.** Actions are kept in `data/gaps.json`, read only by the pages that show them. If two people edit the same gap, the first save stays and the second person is told. One backup a day, 14 kept.
+
+## Update, v1.20: the guidance PDFs are the presentation
+
+- "Save the slides as PDF" on Introducing the Code, Project SOP and Evidence guidelines now makes one landscape 16:9 page per slide, with the same photographs, colours, fonts and layout as the presenter. Before, it made a plain white A4 handout with several slides left out.
+- Slides that move through steps give a page for each step: 8 pillars, 15 SOP activities, 5 evidence families, 4 practice questions.
+- The long references (the full SOP and the 17 types of criteria) are opened in full and continue over as many slides as they need; a part cut by a slide edge repeats its heading, and tables repeat their header row.
+- "What if" prints all situations, not only the one selected. Buttons, search boxes and the presenter's control bar are left out; a small page number is added.
+- The readiness guide has no presenter, so it prints as slides made from the page itself. The original PDF can still be downloaded.
+- The PDF follows the language and the light or dark theme in use. Ctrl+P and the Print command do the same on these pages. The browser's own menu (Print…) cannot be taken over and still gives the earlier handout.
+- Checked: English and Arabic, light and dark; presenter and PDF side by side; every part of the references present once; saving with the real Chromium "Save as PDF" (about 4 MB a file); 49 regression scripts, presenter tests, accessibility check on 22 pages with no issues. Not checked in Safari or Firefox.

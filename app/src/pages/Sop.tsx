@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useApp } from '../store/state'
 import type { Pair } from '../store/criteriaTypes'
 import { subById } from '../store/scoring'
@@ -45,7 +45,8 @@ export default function Sop() {
   const asked = stepInHash(); const [open, setOpen] = useState<Set<string>>(() => new Set(asked ? ['s' + asked] : [])); const [jump, setJump] = useState({ k: asked ? 's' + asked : '', n: 0 })
   const [q, setQ] = useState(''); const [role, setRole] = useState<Role | null>(null); const [sel, setSel] = useState(0); const [wi, setWi] = useState(0)
   const [cell, setCell] = useState<[number, number]>([0, 0]); const [seen, setSeen] = useState(false)
-  const story = useStory({ scenes: SCENES, lang, pinned: { scene: 'walk', count: N } }); const { root, pin, present, pi } = story
+  const keep = useRef<{ q: string; role: Role | null; open: Set<string> } | null>(null)
+  const story = useStory({ deck: { title: L('إجراءات عمل المشروع', 'Project SOP'), prepare: () => { keep.current = { q, role, open }; setQ(''); setRole(null); setOpen(new Set(parts.map(p => p.k))) }, restore: () => { const o = keep.current; if (o) { setQ(o.q); setRole(o.role); setOpen(o.open) } } }, scenes: SCENES, lang, pinned: { scene: 'walk', count: N } }); const { root, pin, present, pi } = story
 
   useEffect(() => { if (jump.k) story.reveal(document.getElementById('sop-' + jump.k), 'start') }, [jump]) // eslint-disable-line react-hooks/exhaustive-deps
   const openPart = (k: string) => { setQ(''); setOpen(s => new Set(s).add(k)); setJump(j => ({ k, n: j.n + 1 })) }
@@ -92,7 +93,6 @@ export default function Sop() {
 
   const words = (text: string) => text.split(' ').map((w, i) => <span key={i}><span className="in-w" style={{ '--w': i } as CSSProperties}>{w}</span>{' '}</span>)
   const head = (id: Scene, eyebrow: string, title: string) => <><p className="in-eyebrow in-rv">{eyebrow}</p><h2 id={'sp-h-' + id} className="in-h2 in-rv" style={d(1)}>{title}</h2></>
-  const printAll = () => { setQ(''); setRole(null); setOpen(new Set(parts.map(p => p.k))); setTimeout(() => window.print(), 250) }
   const F = FLOW[pi]; const S = stepOf.get(F.n)!; const M = FLOW[sel]
   const mine = role ? FLOW.filter(f => f.role === role) : []; const helps = role ? FLOW.filter(f => f.with === role) : []
   const lit = (f: typeof FLOW[number]) => !role || f.role === role || f.with === role
@@ -114,7 +114,7 @@ export default function Sop() {
           <button type="button" className="in-btn in-btn-gold" onClick={story.enter}><svg viewBox="0 0 24 24" aria-hidden="true" className="ico-mirror"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>{L('ابدأ الجلسة', 'Start the session')}</button>
           <button type="button" className="in-btn" onClick={() => story.goScene(SCENES.indexOf('map'))}><Icon name="map" />{L('اعرف دورك', 'Find your part')}</button>
           <button type="button" className="in-btn" onClick={() => story.goScene(SCENES.indexOf('all'))}><Icon name="search" />{L('ابحث في الإجراء', 'Search the SOP')}</button>
-          <button type="button" className="in-btn" onClick={printAll}><Icon name="print" />{L('اطبع الإجراء', 'Print the SOP')}</button>
+          <button type="button" className="in-btn" onClick={story.print}><Icon name="print" />{L('احفظ العرض PDF', 'Save the slides as PDF')}</button>
         </div>
       </div></div>
     </section>

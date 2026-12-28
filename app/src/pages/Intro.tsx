@@ -96,7 +96,7 @@ export default function Intro() {
   const [k, setK] = useState(() => reduced() ? 1 : 0); const [counted, setCounted] = useState(false)
   const [imp, setImp] = useState<'high' | 'medium' | 'low'>('high'); const [ans, setAns] = useState<'yes' | 'partial' | 'no' | 'na'>('partial')
   const [picked, setPicked] = useState<Record<number, number>>({})
-  const story = useStory({ scenes: SCENES, lang, pinned: { scene: 'pillars', count: PILLARS.length }, onSeen: s => { if (s === 'numbers') setCounted(true) } })
+  const story = useStory({ deck: { title: L('التعريف بالكود', 'Introducing the Code') }, scenes: SCENES, lang, pinned: { scene: 'pillars', count: PILLARS.length }, onSeen: s => { if (s === 'numbers') setCounted(true) } })
   const { root, pin, present, pi, enter } = story
 
   /* the numbers count up once, the first time they are seen; printing shows the final figures */
@@ -126,7 +126,7 @@ export default function Intro() {
         <p className="in-lead in-rv" style={d(2)}>{L('من المعيار إلى الممارسة: كيف نمتثل معًا', 'From standard to practice: how we comply together')}</p>
         {!present && <div className="in-actions in-rv no-print" style={d(3)}>
           <button type="button" className="in-btn in-btn-gold" onClick={enter}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>{L('ابدأ الجلسة', 'Start the session')}</button>
-          <button type="button" className="in-btn" onClick={() => window.print()}><Icon name="print" />{L('طباعة المادة', 'Print the handout')}</button>
+          <button type="button" className="in-btn" onClick={story.print}><Icon name="print" />{L('احفظ العرض PDF', 'Save the slides as PDF')}</button>
         </div>}
         <p className="in-hint in-rv no-print" style={d(4)} aria-hidden="true"><span className="in-mouse" />{present ? L('استخدم الأسهم أو المسافة للتنقل', 'Use the arrow keys or the space bar to move') : L('مرّر للأسفل', 'Scroll')}</p>
       </div>

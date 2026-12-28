@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useApp } from '../store/state'
 import type { Key } from '../i18n'
 import { CRIT_TYPES, codesOfType, critCount, critType, type CritType, type Pair } from '../store/criteriaTypes'
@@ -95,7 +95,8 @@ export default function Guide() {
   const [jump, setJump] = useState<{ k: string; n: number }>({ k: asked, n: 0 })
   const [k, setK] = useState(() => reduced() ? 1 : 0); const [counted, setCounted] = useState(false)
   const [picked, setPicked] = useState<Record<number, number>>({}); const [qi, setQi] = useState(0)
-  const story = useStory({ scenes: SCENES, lang, pinned: { scene: 'families', count: FAMILIES.length }, onSeen: s => { if (s === 'map') setCounted(true) } })
+  const keep = useRef<{ q: string; open: Set<string> } | null>(null)
+  const story = useStory({ deck: { title: t('guide'), prepare: () => { keep.current = { q, open }; setQ(''); setOpen(new Set(CRIT_TYPES.map(([key]) => key))) }, restore: () => { const o = keep.current; if (o) { setQ(o.q); setOpen(o.open) } }, steps: { scene: 'quiz', count: QUIZ.length, at: qi, set: setQi } }, scenes: SCENES, lang, pinned: { scene: 'families', count: FAMILIES.length }, onSeen: s => { if (s === 'map') setCounted(true) } })
   const { root, pin, present, pi } = story
 
   /* a type asked for by link, by a bar or by a card: opened in the full list and brought into view */
@@ -109,7 +110,6 @@ export default function Guide() {
 
   const list = useMemo(() => CRIT_TYPES.filter(([, c]) => !q || norm([c.name, c.what, c.best, c.also, c.not, c.check].flat().join(' ')).includes(norm(q))), [q])
   const flip = (key: string) => setOpen(s => { const n = new Set(s); if (!n.delete(key)) n.add(key); return n })
-  const printAll = () => { setOpen(new Set(CRIT_TYPES.map(([key]) => key))); setTimeout(() => window.print(), 250) }
   const words = (text: string) => text.split(' ').map((w, i) => <span key={i}><span className="in-w" style={{ '--w': i } as CSSProperties}>{w}</span>{' '}</span>)
   const head = (id: Scene, eyebrow: string, title: string) => <><p className="in-eyebrow in-rv">{eyebrow}</p><h2 id={'gd-h-' + id} className="in-h2 in-rv" style={d(1)}>{title}</h2></>
   const num = (n: number) => Math.round(n * k).toLocaleString('en-US')
@@ -129,7 +129,7 @@ export default function Guide() {
           <div className="in-actions in-rv no-print" style={d(4)}>
             <button type="button" className="in-btn in-btn-gold" onClick={story.enter}><svg viewBox="0 0 24 24" aria-hidden="true" className="ico-mirror"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>{L('ابدأ الجلسة', 'Start the session')}</button>
             <button type="button" className="in-btn" onClick={() => story.goScene(SCENES.indexOf('all'))}><Icon name="search" />{L('ابحث عن نوع', 'Find a type')}</button>
-            <button type="button" className="in-btn" onClick={printAll}><Icon name="print" />{L('اطبع الإرشادات', 'Print the guidelines')}</button>
+            <button type="button" className="in-btn" onClick={story.print}><Icon name="print" />{L('احفظ العرض PDF', 'Save the slides as PDF')}</button>
           </div>
         </div>
         <div className="gd-mosaic" aria-hidden="true">{MOSAIC.map((col, c) => <div key={c}>{col.map((s, i) => <figure key={s} className="gd-tile" style={{ '--t': c + i * 2, '--sh': `${-60 - (c + i * 2) * 34}px` } as CSSProperties}><img src={SHOTS[s].src} alt="" decoding="async" /></figure>)}</div>)}</div>

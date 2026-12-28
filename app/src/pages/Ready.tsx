@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useApp } from '../store/state'
 import { Icon } from '../components/icons'
+import { printDeck, useDeckPrint } from '../components/deck'
 import { readList, writeList } from '../store/local'
 import pdfData from '../assets/docs/assessment-readiness-guide.pdf'
 
@@ -61,7 +62,15 @@ export default function Ready() {
   const savePdf = () => { const bin = atob(pdfData.slice(pdfData.indexOf(',') + 1)); const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i)
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })); a.download = 'Assessment-Readiness-Guide.pdf'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
   const total = count('l', 3) + count('t', 3)
-  return <div className="rg">
+  /* the printed version: the page as it looks here, one part to a slide */
+  const root = useRef<HTMLDivElement>(null)
+  const print = () => { const slides: HTMLElement[] = []; let box: HTMLElement | null = null
+    for (const k of Array.from(root.current!.children) as HTMLElement[]) { const joins = !!box && (k.tagName === 'P' || box.lastElementChild?.classList.contains('rg-head'))
+      if (!joins) { box = document.createElement('div'); box.className = 'rg'; const s = document.createElement('div'); s.className = 'deck-rg'; s.append(box); slides.push(s) }
+      box!.append(k.cloneNode(true)) }
+    void printDeck({ title: L('دليل الجاهزية للتقييم', 'Assessment readiness guide'), cls: '', slides, kind: 'page' }) }
+  useDeckPrint(print)
+  return <div ref={root} className="rg">
     <header className="rg-hero">
       <div className="min-w-0">
         <div className="eyebrow">{L('الإرشادات · دليل الجاهزية للتقييم', 'Guidance · Assessment readiness guide')}</div>
@@ -69,7 +78,7 @@ export default function Ready() {
         <p className="page-sub">{L('لقادة الإدارات وفرقهم', 'For department leaders and their teams')}</p>
         <div className="flex flex-wrap gap-2 mt-5 no-print">
           <button type="button" className="btn btn-primary" onClick={() => go('rg-check')}><Icon name="checkCircle" />{L('الفحص السريع', 'Quick check')} <span className="num">{total}/6</span></button>
-          <button type="button" className="btn" onClick={() => window.print()}><Icon name="print" />{L('طباعة / حفظ PDF', 'Print / save as PDF')}</button>
+          <button type="button" className="btn" onClick={print}><Icon name="print" />{L('احفظ الشرائح PDF', 'Save as slides (PDF)')}</button>
           <button type="button" className="btn" onClick={savePdf}><Icon name="download" />{L('الملف الأصلي (PDF)', 'Original PDF')}</button>
         </div>
       </div>

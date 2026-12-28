@@ -106,7 +106,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
     { id: 'theme', label: t(dark ? 'actLight' : 'actDark'), icon: dark ? 'sun' : 'moon', alt: both('theme') + ' ' + both(dark ? 'actLight' : 'actDark'), run: () => setTheme(dark ? 'light' : 'dark') },
     { id: 'export', label: t('exportExcel'), icon: 'download', alt: both('exportExcel'), run: () => { void doExport() } },
     { id: 'refresh', label: t('refreshData'), icon: 'refresh', alt: both('refreshData'), run: () => { void doRefresh() } },
-    { id: 'print', label: t('actPrint'), icon: 'print', alt: both('actPrint') + ' pdf', run: () => setTimeout(() => window.print(), 80) },
+    { id: 'print', label: t('actPrint'), icon: 'print', alt: both('actPrint') + ' pdf', run: () => setTimeout(() => (window.__deckPrint || window.print)(), 80) },
     { id: 'dexec', label: `${t('dashboard')}: ${t('dashExec')}`, icon: 'flag', alt: both('dashboard') + ' ' + both('dashExec') + ' manager management', run: () => { location.hash = '#/dashboard?view=exec' } },
     { id: 'danalyst', label: `${t('dashboard')}: ${t('dashAnalyst')}`, icon: 'chart', alt: both('dashboard') + ' ' + both('dashAnalyst') + ' analysis details gaps heat map', run: () => { location.hash = '#/dashboard?view=analyst' } },
     { id: 'mini', label: t(mini ? 'menuExpand' : 'menuCollapse'), icon: 'sidebar', kbd: '[', alt: both('menuExpand') + ' ' + both('menuCollapse') + ' ' + both('menu') + ' sidebar icons', run: () => setMini(m => !m) },

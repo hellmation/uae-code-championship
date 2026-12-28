@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Icon } from './icons'
+import { printDeck, useDeckPrint } from './deck'
 
 /* A page told as a sequence of scenes: one scroll while reading, one slide at a time while presenting.
  * Used by "Introducing the Code" and "Evidence guidelines". A page marks each scene with data-scene and wraps its content in .in-wrap. */
@@ -10,7 +12,11 @@ const SPEEDS = [0.5, 1, 1.5, 2]
 const held = (pin: HTMLElement) => !!pin.firstElementChild && getComputedStyle(pin.firstElementChild).position === 'sticky'
 const topbar = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar')) || 0
 
+/** What to set up before the slides are printed, and scenes that take a slide for each of their steps. */
+export interface PrintSetup { prepare?: () => void; restore?: () => void; steps?: { scene: string; count: number; at: number; set: (i: number) => void } }
 export interface StoryOptions {
+  /** the printed version: its file name and set-up */
+  deck: { title: string } & PrintSetup
   scenes: readonly string[]; lang: string
   /** a scene that stays in place while the scroll, or Next, walks through `count` steps */
   pinned?: { scene: string; count: number }
@@ -20,13 +26,13 @@ export interface StoryOptions {
 export interface Story {
   names: readonly string[]; root: RefObject<HTMLDivElement | null>; pin: RefObject<HTMLElement | null>; bar: RefObject<HTMLElement | null>; ctl: RefObject<HTMLDivElement | null>
   present: boolean; cur: number; pi: number; playing: boolean; speed: number; quiet: boolean; progress: number
-  enter: () => void; leave: () => void; stop: () => void; step: (d: 1 | -1) => void; goScene: (i: number, smooth?: boolean) => void; pick: (i: number) => void
+  print: () => void; enter: () => void; leave: () => void; stop: () => void; step: (d: 1 | -1) => void; goScene: (i: number, smooth?: boolean) => void; pick: (i: number) => void
   /** bring an element into view: scrolls while reading, opens its slide first while presenting */
   reveal: (el: HTMLElement | null, block: ScrollLogicalPosition) => void
   setPlaying: (f: (p: boolean) => boolean) => void; setSpeed: (n: number) => void; style: CSSProperties
 }
 
-export function useStory({ scenes: names, lang, pinned, onSeen }: StoryOptions): Story {
+export function useStory({ scenes: names, lang, pinned, onSeen, deck }: StoryOptions): Story {
   const root = useRef<HTMLDivElement>(null); const pin = useRef<HTMLElement>(null); const ctl = useRef<HTMLDivElement>(null); const bar = useRef<HTMLElement>(null)
   const [present, setPresent] = useState(false); const [cur, setCur] = useState(0); const [pi, setPi] = useState(0)
   const [playing, setPlaying] = useState(false); const [speed, setSpeed] = useState(1); const [quiet, setQuiet] = useState(false)
@@ -140,8 +146,20 @@ export function useStory({ scenes: names, lang, pinned, onSeen }: StoryOptions):
     const evs = ['mousemove', 'touchstart', 'keydown', 'focusin'] as const; evs.forEach(e => window.addEventListener(e, wake, { passive: true })); wake()
     return () => { clearTimeout(id); evs.forEach(e => window.removeEventListener(e, wake)) } }, [present])
 
+  /* the slides as they are presented, one to a page: every step of a scene that moves through steps is copied in turn, before the screen is drawn again */
+  const print = () => { const el = root.current; if (!el) return; const list = scenes(); const slides: HTMLElement[] = []; const at = pi; const copy = (s: HTMLElement) => slides.push(s.cloneNode(true) as HTMLElement)
+    const inn = list.map(s => s.classList.contains('is-in'))
+    flushSync(() => { deck.prepare?.(); window.dispatchEvent(new Event('beforeprint')) })
+    list.forEach((s, i) => { const more = deck.steps?.scene === names[i] ? deck.steps : null
+      if (names[i] === pinName && pinCount) { for (let n = 0; n < pinCount; n++) { flushSync(() => setPi(n)); copy(s) } flushSync(() => setPi(at)) }
+      else if (more) { for (let n = 0; n < more.count; n++) { flushSync(() => more.set(n)); copy(s) } flushSync(() => more.set(more.at)) }
+      else copy(s) })
+    flushSync(() => { deck.restore?.() }); list.forEach((s, i) => { if (!inn[i]) s.classList.remove('is-in') })
+    void printDeck({ title: deck.title, cls: el.className.replace(' in-present', ''), slides }) }
+  useDeckPrint(print)
+
   const progress = last > 0 ? (cur + (names[cur] === pinName && pinCount ? pi / pinCount : 0)) / last : 0
-  return { names, root, pin, bar, ctl, present, cur, pi, playing, speed, quiet, progress, enter, leave, stop, step, goScene, pick, reveal, setPlaying, setSpeed, style: { '--in-spd': present ? speed * 1.5 : speed } as CSSProperties }
+  return { names, root, pin, bar, ctl, present, cur, pi, playing, speed, quiet, progress, print, enter, leave, stop, step, goScene, pick, reveal, setPlaying, setSpeed, style: { '--in-spd': present ? speed * 1.5 : speed } as CSSProperties }
 }
 
 /** The reading progress line, the chapter dots while reading, and the control bar while presenting. */
