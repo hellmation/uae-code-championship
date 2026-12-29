@@ -43,7 +43,7 @@ function useHash() {
 }
 
 export default function App() {
-  const { t, snap, user, isAdmin, canReview } = useApp()
+  const { t, snap, user, isAdmin, canReview, cycleId } = useApp()
   const hash = useHash()
   // once someone is signed in, the Shell names the tab after the page that is open
   useEffect(() => { if (!snap || !user) document.title = `${t('appName')} · ${t('appTagline')}` })
@@ -57,7 +57,7 @@ export default function App() {
     case 'my': body = <MyWork key={hash} />; break
     case 'browse': body = <Browse key={hash} />; break
     case 'guide': body = <Guide key={hash} />; break
-    case 'ready': body = <Ready />; break
+    case 'ready': body = <Ready key={cycleId} />; break
     case 'intro': body = <Intro />; break
     case 'sop': body = <Sop key={hash} />; break
     case 'notes': body = <Notes />; break
@@ -69,7 +69,7 @@ export default function App() {
     case 'brief': body = <Brief />; break
     case 'standings': body = <Standings />; break
     case 'gaps': body = <Gaps key={hash} />; break
-    case 'review': body = <Review />; break
+    case 'review': body = <Review key={cycleId} />; break
     case 'mapping': body = <Mapping />; break
     case 'cycles': body = <Cycles />; break
     case 'admin': body = <Admin />; break

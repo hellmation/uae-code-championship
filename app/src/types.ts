@@ -23,6 +23,8 @@ export interface Cycle { id: string; name: string; name_en?: string; start: stri
   assignments?: Record<string, string>
   /** When the administrator moved the team to this cycle (see store/cycles). */
   startedAt?: string
+  /** Started as a clean page: nothing recorded in an earlier cycle is shown in it, open gap actions included. */
+  fresh?: boolean
   /** A cycle used only to try the tool: left out of the trend and of comparisons with the previous cycle. */
   test?: boolean
   /** Decisions on the focal points' files made before this moment do not count in this cycle. */
@@ -103,7 +105,7 @@ export interface AnswersFile {
   userId: string
   updatedAt: string
   cycles: Record<string, Record<string, CodeAnswer>>   // cycleId -> codeId -> answer
-  notes?: Record<string, PersonalNote>                  // codeId -> private follow-up note (not cycle-bound, never exported)
+  notes?: Record<string, PersonalNote>                  // `<cycle>/<code>` -> private follow-up note, never exported; a key with the code alone was written before notes belonged to a cycle (see notesOf)
   departments?: Record<string, string>                  // codeId -> responsible department chosen by this person for codes they own
 }
 export interface PersonalNote { text: string; updatedAt: string }

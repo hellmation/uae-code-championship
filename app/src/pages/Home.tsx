@@ -30,7 +30,7 @@ export default function Home() {
       for (const r of c.requirements) { const it = e.answer?.items[String(r.n)]; if (it?.clarify?.flag && snap!.reviews.clarifications?.[cy]?.[c.id]?.[String(r.n)]) replies++ } }
     return { returned, drafts, unanswered, replies, evq } }, [mineCodes, snap, cy])
   const { rows: gapList } = useGaps(); const lateGaps = gapList.filter(g => g.late && g.assignee === user!.id).length
-  const recent = useMemo(() => readRecent(user!.id).slice(0, 6), [user])
+  const recent = useMemo(() => readRecent(user!.id, cy).slice(0, 6), [user, cy])
   /* one of the assessor's questions each day, from the readiness guide */
   const ask = ASSESSOR_ASKS[Math.floor(Date.now() / 86400000) % ASSESSOR_ASKS.length][lang === 'ar' ? 0 : 1]
   const daysLeft = cycle ? Math.ceil((new Date(cycle.due).getTime() - Date.now()) / 86400000) : null

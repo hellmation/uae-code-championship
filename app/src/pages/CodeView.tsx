@@ -3,6 +3,7 @@ import { originOfCode, originPage } from '../store/viewState'
 import { useApp } from '../store/state'
 import { AuditLog } from '../components/AuditLog'
 import { auditCodes } from '../store/auditDiff'
+import { auditOf, notesOf } from '../store/cycles'
 import { codeById, subById, pillarById, assigneeOf, effective, effectiveImpact, master, sortIds, uid, now, departmentOf, resolveDept, supportDepartments, deptName, evPartsPending, evPartsAnswered, criteriaOf, needsEvidence, partnersOf } from '../store/scoring'
 import { Partners } from '../components/Partners'
 import { pick, pickDesc, pickText } from '../i18n'
@@ -24,7 +25,7 @@ export default function CodeView({ id }: { id: string }) {
   const toast = useToast()
   const code = codeById.get(id)
   const cfg = snap!.config; const cy = cycleId!
-  const codeLog = useMemo(() => (isAdmin || canReview) ? snap!.audit.filter(e => auditCodes(e).includes(id)).map(e => e.changes && auditCodes(e).length > 1 ? { ...e, changes: e.changes.filter(c => !c.on?.startsWith('c:') || c.on.slice(2).split('#')[0] === id) } : e) : [], [snap, id, isAdmin, canReview])   // from a bulk or folder entry, only this code's lines
+  const codeLog = useMemo(() => (isAdmin || canReview) ? auditOf(cfg, snap!.audit, cy).filter(e => auditCodes(e).includes(id)).map(e => e.changes && auditCodes(e).length > 1 ? { ...e, changes: e.changes.filter(c => !c.on?.startsWith('c:') || c.on.slice(2).split('#')[0] === id) } : e) : [], [snap, cfg, cy, id, isAdmin, canReview])   // of the selected cycle; from a bulk or folder entry, only this code's lines
   const cycle = cfg.cycles.find(c => c.id === cy)
   /* what the department's focal point left for this code: files still waiting in their folder (as of its last shared reading) and files already copied to the team folder */
   useEffect(() => { void loadIntake(120000) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -245,7 +246,7 @@ export default function CodeView({ id }: { id: string }) {
               : <ReadOnly lateDrop={canLate ? <EvidenceDrop compact code={code} onLinked={(title, path) => { void addLateEvidence(String(r.n), title, path) }} /> : undefined} onAdminEdit={canAdminEv ? () => setEvEdit(String(r.n)) : undefined} editedBy={eff?.edited?.items[String(r.n)] ? `${userName(eff.edited.items[String(r.n)].by)} · ${fmtDay(eff.edited.items[String(r.n)].at, lang)}` : undefined} codeId={code.id} it={it} ca={ca} late={canLate && (it.status === 'yes' || it.status === 'partial') && !evPartsAnswered(it) ? { value: { ...(it.evidenceParts || {}), ...(late[String(r.n)] || {}) }, onChange: p => setLate(s => ({ ...s, [String(r.n)]: p })), idp: `req-${r.n}-lp` } : undefined} projName={it.projectId ? pick(lang, cfg.projects.find(p => p.id === it.projectId) || { name_ar: it.projectId }) : ''} deptLabel={(() => { const rd = resolveDept(cfg, it.departmentId); return rd && rd !== codeDept ? deptName(cfg, rd, lang) : '' })()} />}
             </section>
           })}
-          <NoteCard key={code.id} codeId={code.id} value={snap!.answers[user!.id]?.notes?.[code.id]?.text || ''} onSave={saveMyNote} />
+          <NoteCard key={cy + '|' + code.id} codeId={code.id} value={notesOf(cfg, snap!.answers[user!.id], cy)[code.id]?.text || ''} onSave={(c, text) => saveMyNote(cy, c, text)} />
           {(isAdmin || canReview) && <details className="card pad aud-code"><summary className="cursor-pointer list-none flex items-center gap-2 select-none"><Icon name="clock" className="text-accent-ink" /><span className="font-semibold">{lang === 'ar' ? 'سجل تغييرات هذا الكود' : 'Change log of this code'}</span><span className="pill pill-muted num">{codeLog.length}</span></summary>
             <div className="mt-3"><AuditLog entries={codeLog} compact /></div></details>}
         </div>

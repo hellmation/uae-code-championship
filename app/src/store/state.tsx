@@ -5,7 +5,7 @@ import { now, effective, departmentOf } from './scoring'
 import { diffConfig, diffAnswer, diffReviews } from './auditDiff'
 import { diffInventory, type FolderDiff } from './evidenceLog'
 import type { ScanResult } from './evidenceFolder'
-import { intakeFor } from './cycles'
+import { intakeFor, noteKey } from './cycles'
 import { emptyIntake, mergeIntake, type IntakeFile, type IntakeShared } from './intake'
 import { diffGaps, emptyGaps, mergeGaps, type GapRecord, type GapsFile } from './gaps'
 import { t as tr, type Key } from '../i18n'
@@ -25,7 +25,7 @@ interface Ctx {
   saveConfig: (c: Config, audit?: string) => Promise<void>
   /** Resolves with the stored (merged) answer for that code; it differs from `a` only if a newer copy already existed on disk. */
   saveMyAnswer: (cycleId: string, codeId: string, a: CodeAnswer, action?: string) => Promise<CodeAnswer | undefined>
-  saveMyNote: (codeId: string, text: string) => Promise<void>
+  saveMyNote: (cycleId: string, codeId: string, text: string) => Promise<void>
   /** The owner's choice of responsible department for a code they are assigned to (null clears it back to the configured default). */
   saveMyDepartment: (codeId: string, deptId: string | null) => Promise<void>
   saveReviews: (r: ReviewsFile, audit?: string) => Promise<void>
@@ -197,9 +197,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) { if (e instanceof ReadOnlyError) { setError(e.message); throw new Error(tr(lang, 'readOnlyData')) } throw e }
   }, [adapter, userId, enqueue, lang])
 
-  const saveMyNote = useCallback(async (codeId: string, text: string) => {
+  const saveMyNote = useCallback(async (cy: string, codeId: string, text: string) => {
     // an empty text is kept as a tombstone so a deletion also wins the merge with an older copy on disk
-    await writeMine(file => ({ ...file, updatedAt: now(), notes: { ...(file.notes || {}), [codeId]: { text, updatedAt: now() } } }))
+    await writeMine(file => ({ ...file, updatedAt: now(), notes: { ...(file.notes || {}), [noteKey(cy, codeId)]: { text, updatedAt: now() } } }))
   }, [writeMine])
 
   const saveMyDepartment = useCallback(async (codeId: string, deptId: string | null) => {

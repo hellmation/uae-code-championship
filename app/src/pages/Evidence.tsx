@@ -11,7 +11,7 @@ import { intakeOf, intakeFolderPath, intakeSig, type IntakeFile } from '../store
 import { AuditLog } from '../components/AuditLog'
 import { DEFAULT_EVIDENCE_ROOT, DEFAULT_FOCAL_ROOT, evidenceSupported, linkEvidenceRoot, linkFocalRoot, focalRootReady, focalRootState, pickFolderToScan, scanEvidence, rememberScan, recallScan, openScannedFile, canOpenScanned, evidenceRootReady, evidenceRootState, canReadDir, scanFileKey, scannedFile, copyIntoCodeFolder, type DirCache, type Known, type ScanResult, type ScanFile, type FileKind } from '../store/evidenceFolder'
 import { pick, pickDesc } from '../i18n'
-import { decidedIn, filesSpan, inSpan } from '../store/cycles'
+import { auditOf, decidedIn, filesSpan, inSpan } from '../store/cycles'
 import { PageHeader, Empty, fmtDate, fmtPct, useToast, errMsg, CountUp, InfoTip, Modal } from '../components/ui'
 import { FilterBar, FilterChip, FilterSearch, FilterTabs } from '../components/filters'
 import { SavedViews } from '../components/SavedViews'
@@ -180,7 +180,7 @@ export default function Evidence({ source = 'team' }: { source?: ArchiveSource }
   const shown = useMemo(() => rows.filter(r => (!p || r.c.pillar === p) && (!dep || (dep === '_none' ? !r.dept : r.dept === dep)) && (!st || r.flag === st) && (!al || (al === 'late' ? r.late.size > 0 : r.approvedEmpty)) && (!ik || (ik === 'waiting' ? !!r.iv && r.iv.waiting.length > 0 : ik === 'declined' ? !!r.iv && r.iv.declined.size > 0 : r.iv?.state === 'done')) && (!who || r.owner === who)
     && (hit(r.c.id + ' ' + r.c.desc_ar + ' ' + r.c.desc_en) || r.files.some(f => hit(f.name)))), [rows, p, dep, st, q, al, ik, who])
   const inScope = useMemo(() => count(rows.filter(r => (!p || r.c.pillar === p) && (!dep || (dep === '_none' ? !r.dept : r.dept === dep)))), [rows, p, dep])
-  const folderLog = useMemo(() => snap!.audit.filter(e => (e.action === 'evidence-folder' && (!scan || e.target === scan.root)) || (e.action === 'evidence-intake' && (!scan || (isFocal ? e.target : e.detail) === scan.root))), [snap, scan, isFocal]); const [own, setOwn] = useState(false)
+  const folderLog = useMemo(() => auditOf(cfg, snap!.audit, cy).filter(e => (e.action === 'evidence-folder' && (!scan || e.target === scan.root)) || (e.action === 'evidence-intake' && (!scan || (isFocal ? e.target : e.detail) === scan.root))), [snap, cfg, cy, scan, isFocal]); const [own, setOwn] = useState(false)
   const active = [p, dep, st, q, al, ik, who].filter(Boolean).length; const clear = () => setVs({ p: '', dep: '', st: '', q: '', al: '', ik: '', who: '' })
   const goList = (patch: Partial<typeof vs>) => { setVs({ p: '', dep: '', st: '', q: '', al: '', ik: '', who: '', ...patch }); setTimeout(() => document.getElementById('ev-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
 

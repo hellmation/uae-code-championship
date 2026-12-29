@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { useApp } from '../store/state'
 import { Icon } from '../components/icons'
 import { printDeck, useDeckPrint } from '../components/deck'
-import { readList, writeList } from '../store/local'
+import { readCycleList, writeList } from '../store/local'
+import { cycleClock } from '../store/cycles'
 import pdfData from '../assets/docs/assessment-readiness-guide.pdf'
 
 /* The Assessment Readiness Guide (five-page PDF) as a page of the tool. Wording follows the PDF in each language;
@@ -50,9 +51,9 @@ function ThreadArt() {
 }
 
 export default function Ready() {
-  const { lang, user } = useApp(); const x = (p: Pair) => p[lang === 'ar' ? 0 : 1]; const L = (ar: string, en: string) => lang === 'ar' ? ar : en
-  const key = 'uae-code-tool:ready:' + user!.id
-  const [done, setDone] = useState<Set<string>>(() => new Set(readList(key)))
+  const { lang, user, cycleId, snap } = useApp(); const x = (p: Pair) => p[lang === 'ar' ? 0 : 1]; const L = (ar: string, en: string) => lang === 'ar' ? ar : en
+  const base = 'uae-code-tool:ready:' + user!.id, key = `${base}:${cycleId}`   // the ticks belong to the cycle being prepared
+  const [done, setDone] = useState<Set<string>>(() => new Set(readCycleList(base, cycleId!, cycleClock(snap!.config)('') === cycleId)))
   const flip = (id: string) => setDone(s => { const n = new Set(s); if (!n.delete(id)) n.add(id); writeList(key, [...n]); return n })
   const count = (p: string, n: number) => Array.from({ length: n }, (_, i) => p + i).filter(id => done.has(id)).length
   const check = (id: string, title: string, sub?: string) => <label key={id} className="rg-check"><input type="checkbox" checked={done.has(id)} onChange={() => flip(id)} /><span><b>{title}</b>{sub && <small>{sub}</small>}</span></label>

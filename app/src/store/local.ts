@@ -9,11 +9,14 @@ export function readList(key: string): string[] {
 }
 export function writeList(key: string, list: string[]) { const s = JSON.stringify(list); mem[key] = s; try { localStorage.setItem(key, s) } catch { /* private mode: memory only */ } }
 
+/** A list kept per cycle. One written before lists belonged to a cycle is read as the list of the cycle it was written in (`older`). */
+export const readCycleList = (key: string, cy: string, older: boolean) => { const k = `${key}:${cy}`; let has = k in mem; try { has = has || localStorage.getItem(k) !== null } catch { /* memory only */ } return readList(has || !older ? k : key) }
+
 const codeIds = new Set(master.codes.map(c => c.id))
-const recentKey = (uid: string) => 'uae-code-tool:recent:' + uid
-/** Codes this person opened, newest first. */
-export const readRecent = (uid: string) => readList(recentKey(uid)).filter(id => codeIds.has(id))
-export function pushRecent(uid: string, id: string) { if (!codeIds.has(id)) return; writeList(recentKey(uid), [id, ...readRecent(uid).filter(x => x !== id)].slice(0, 8)) }
+const recentKey = (uid: string, cy: string) => `uae-code-tool:recent:${uid}:${cy}`
+/** Codes this person opened in the cycle, newest first. */
+export const readRecent = (uid: string, cy: string) => readList(recentKey(uid, cy)).filter(id => codeIds.has(id))
+export function pushRecent(uid: string, cy: string, id: string) { if (!codeIds.has(id)) return; writeList(recentKey(uid, cy), [id, ...readRecent(uid, cy).filter(x => x !== id)].slice(0, 8)) }
 
 /* Saved filters: a named set of a page's filters, kept for this person on this computer only. */
 export type ViewValues = Record<string, string | boolean>

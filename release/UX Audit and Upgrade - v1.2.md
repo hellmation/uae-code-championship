@@ -442,3 +442,16 @@ The opening, connecting and saving of the tool are unchanged.
 - The readiness guide has no presenter, so it prints as slides made from the page itself. The original PDF can still be downloaded.
 - The PDF follows the language and the light or dark theme in use. Ctrl+P and the Print command do the same on these pages. The browser's own menu (Print…) cannot be taken over and still gives the earlier handout.
 - Checked: English and Arabic, light and dark; presenter and PDF side by side; every part of the references present once; saving with the real Chromium "Save as PDF" (about 4 MB a file); 49 regression scripts, presenter tests, accessibility check on 22 pages with no issues. Not checked in Safari or Firefox.
+
+## Update, v1.21: a new cycle is a clean page
+
+- **What was wrong.** Answers, reviews and evidence decisions already belonged to a cycle, but private notes, the change log on each code (which repeats review comments) and the lists of recently opened codes and readiness ticks did not, so they followed the team into the new cycle. The window that starts a cycle also proposed the previous answers and files unless the administrator chose otherwise.
+- **Now.** "A completely clean page" is the default when a cycle is started. Nothing from an earlier cycle appears in it: no answers, notes, review comments, change log, evidence files or gap actions. Select the earlier cycle and all of it is there. The distribution comes along as last edited: department per code and evaluator per code.
+- "Build on the previous cycle" keeps the earlier choices (previous answers for checking, which files to list, open gap actions).
+- A cycle that was already started can be turned into a clean page: Cycles, "Cycle setup". Answers already saved in that cycle stay; if they were for testing too, create a new cycle.
+- Private notes are kept per cycle. Notes written before this version count for the cycle the team worked in when they were written.
+- The change log in Admin opens on the selected cycle, with "All cycles" one click away. The Excel file lists the log of its own cycle.
+- Nothing stored is changed or deleted by the update. Start-up, connecting, scoring and colours are unchanged.
+- **Browse the code, PDF report.** "Best evidence" is a new optional column, off by default: for each requirement, the evidence that suits its monitoring criterion, as on the code's page. With many columns switched on, the pages turn to landscape.
+
+Checked with made-up data: marked text was put in every kind of record of a testing cycle, then 24 page views and the Excel file of the new cycle were searched for it (none found), and the testing cycle was opened to confirm it was all still there. The two evidence archives were checked with simulated folders.

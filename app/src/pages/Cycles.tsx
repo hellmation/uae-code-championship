@@ -36,7 +36,7 @@ export default function Cycles() {
   const sorted = [...cfg.cycles].sort((a, b) => a.start.localeCompare(b.start))
   return (
     <div>
-      <PageHeader eyebrow={t('administration')} title={t('cycles')} sub={t('step4')} actions={<button className="btn btn-primary" onClick={() => setDraft({ id: '', name: '', name_en: '', start: '', end: '', due: '', status: 'planning', prefillFrom: sorted.filter(x => !x.test).pop()?.id || null, isNew: true })}><Icon name="plus" />{t('newCycle')}</button>} />
+      <PageHeader eyebrow={t('administration')} title={t('cycles')} sub={t('step4')} actions={<button className="btn btn-primary" onClick={() => setDraft({ id: '', name: '', name_en: '', start: '', end: '', due: '', status: 'planning', prefillFrom: null, isNew: true })}><Icon name="plus" />{t('newCycle')}</button>} />
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{sorted.map(c => <div key={c.id} className={`card pad flex flex-col gap-2 ${cfg.currentCycleId === c.id ? 'ring-2 ring-[var(--accent)]' : ''}`}>
         <div className="flex items-center gap-2"><span className="code-id">{c.id}</span><Pill kind={kind(c.status)} dot>{sl(c.status)}</Pill>{cfg.currentCycleId === c.id && <Pill kind="accent">{t('currentCycle')}</Pill>}{c.test && <Pill kind="muted">{lang === 'ar' ? 'تجريبية' : 'Testing'}</Pill>}</div>
         <div className="font-semibold text-lg leading-tight">{cname(c)}</div>
@@ -54,7 +54,7 @@ export default function Cycles() {
           <div className="field"><label className="label" htmlFor="cy-start">{t('startDate')}</label><input id="cy-start" type="date" className="input" required value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value })} /></div>
           <div className="field"><label className="label" htmlFor="cy-end">{t('endDate')}</label><input id="cy-end" type="date" className="input" required value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value })} /></div>
           <div className="field"><label className="label" htmlFor="cy-due">{t('dueDate')}</label><input id="cy-due" type="date" className="input" required value={draft.due} onChange={e => setDraft({ ...draft, due: e.target.value })} /></div>
-          <div className="field"><label className="label" htmlFor="cy-prefillFrom">{t('prefillFrom')}<Opt /></label><select id="cy-prefillFrom" className="select" value={draft.prefillFrom || ''} onChange={e => setDraft({ ...draft, prefillFrom: e.target.value || null })}><option value="">{t('none')}</option>{cfg.cycles.filter(c => c.id !== draft.id).map(c => <option key={c.id} value={c.id}>{cname(c)}</option>)}</select></div>
+          {!draft.isNew && <div className="field"><label className="label" htmlFor="cy-prefillFrom">{t('prefillFrom')}<Opt /></label><select id="cy-prefillFrom" className="select" value={draft.prefillFrom || ''} onChange={e => setDraft({ ...draft, prefillFrom: e.target.value || null })}><option value="">{t('none')}</option>{cfg.cycles.filter(c => c.id !== draft.id).map(c => <option key={c.id} value={c.id}>{cname(c)}</option>)}</select></div>}
         </form>}
       </Modal>
       {closing && <CloseCycle cycle={closing} onClose={() => setClosing(null)} onConfirm={async (left, note) => { await save({ ...closing, closedAt: new Date().toISOString(), leftOpen: left, closeNote: note }, true); setClosing(null) }} />}

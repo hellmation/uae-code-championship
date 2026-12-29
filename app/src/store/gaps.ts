@@ -5,7 +5,8 @@ import { assigneeOf, departmentOf, effective, effectiveImpact, itemScore, master
 /* The gap register (SOP activities 11.0 to 16.0). A gap is a requirement answered Partial or No on an approved code; it is
  * worked out from the answers and never typed in. What people add is the action: what will change, who owns it, by when, and
  * the proof that it was done. One record per requirement, kept under the cycle in which the gap was found. While it is open
- * it follows the requirement into the next cycles, so work agreed in one cycle is not lost when the next one starts.
+ * it follows the requirement into the next cycles, so work agreed in one cycle is not lost when the next one starts; a cycle
+ * started as a clean page (`fresh`) shows only its own, and the earlier ones stay with the cycle they belong to.
  * The records sit in their own file beside the tool's data and are read only by the pages that show them. */
 export type GapStatus = 'open' | 'planned' | 'progress' | 'closed' | 'dropped'
 export type GapCause = 'policy' | 'system' | 'data' | 'people' | 'resources' | 'external'
@@ -47,10 +48,10 @@ export interface GapRow {
 export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const isGap = (s?: AnswerStatus | null) => s === 'no' || s === 'partial'
 
-/** Every gap of the cycle, with its action. Open actions from earlier cycles (testing cycles left out) are listed too. */
+/** Every gap of the cycle, with its action. Open actions from earlier cycles (testing cycles left out) are listed too, unless the cycle was started as a clean page. */
 export function gapRows(snap: Snapshot, cy: string, file: GapsFile | null): GapRow[] {
   const cfg = snap.config; const at = cfg.cycles.find(c => c.id === cy); const items = file?.items || {}; const today = todayISO()
-  const earlier = at ? cfg.cycles.filter(c => c.id !== cy && !c.test && c.start < at.start).sort((a, b) => b.start.localeCompare(a.start)) : []
+  const earlier = at && !at.fresh ? cfg.cycles.filter(c => c.id !== cy && !c.test && c.start < at.start).sort((a, b) => b.start.localeCompare(a.start)) : []
   const out: GapRow[] = []
   for (const code of master.codes) {
     const e = effective(snap, cy, code.id); const ok = e.state === 'approved'; const impact = effectiveImpact(code, cfg); const pts = codePoints(cfg, impact); const cd = departmentOf(snap, cy, code.id); let before: ReturnType<typeof effective>[] | null = null

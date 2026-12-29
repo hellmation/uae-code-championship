@@ -85,7 +85,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
   const pages = [...groups.filter(g => !g.rule).flatMap(g => g.items), ...(slim ? follow : [])]
   const codeId = page === 'code' ? decodeURIComponent(location.hash.replace(/^#\/code\//, '').split('?')[0]) : ''
   useEffect(() => { const name = pages.find(([k]) => k === page)?.[1]; document.title = [codeId, codeId ? t('browse') : name, t('appName')].filter(Boolean).join(' · ') })
-  useEffect(() => { if (codeId) pushRecent(user!.id, codeId) }, [codeId, user])
+  useEffect(() => { if (codeId) pushRecent(user!.id, cycleId || '', codeId) }, [codeId, user, cycleId])
   useEffect(() => { const f = () => setFar(window.scrollY > 1200); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f) }, [])
   /* Keyboard: "/" opens the search, "?" lists the shortcuts, "g" then a letter goes to a page. Physical keys, so they work on an Arabic layout too.
      Nothing fires while typing in a field or while a window is open. */
@@ -150,7 +150,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
         <footer className="px-6 py-4 text-xs text-muted flex flex-wrap items-center gap-3 border-t border-line"><img src={lockupLight} alt="" className="brand-wordmark dark:hidden" /><img src={lockupDark} alt="" className="brand-wordmark hidden dark:inline" /><span className="ms-auto">{adapter?.kind === 'folder' ? `${t('folderLabel')}: ${adapter.label}` : t('localModeLabel')} · {t('lastSync')}: {lastSync ? new Date(lastSync).toLocaleTimeString(lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { timeStyle: 'short' }) : '—'}</span><span>{t('developedBy')} · {t('version')} {__APP_VERSION__} · {t('build')} <bdi dir="ltr">{__BUILD__.replace(' UTC', '')}</bdi></span></footer>
       </div>
       {far && <button type="button" className="to-top no-print" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={t('backToTop')} title={t('backToTop')}><Icon name="arrowUp" /></button>}
-      {pal && <Palette onClose={() => setPal(false)} pages={pages} actions={actions} views={savedViews} recent={readRecent(user!.id)} />}
+      {pal && <Palette onClose={() => setPal(false)} pages={pages} actions={actions} views={savedViews} recent={readRecent(user!.id, cycleId || '')} />}
       {help && <Shortcuts onClose={() => setHelp(false)} rows={[
         [[navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K', '/'], t('kbSearch')],
         ...([['H', 'home'], ['M', 'my'], ['B', 'browse'], ['D', 'dashboard'], ['S', 'standings']] as const).map(([k, p]) => [['G', t('kbThen'), k], pages.find(x => x[0] === p)?.[1] || t(p === 'my' ? 'myWork' : p)] as [string[], string]),

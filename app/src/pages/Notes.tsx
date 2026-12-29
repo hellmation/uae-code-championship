@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { FilterBar, FilterChip, FilterSearch, FilterToggle } from '../components/filters'
 import { useViewState } from '../store/viewState'
+import { notesOf } from '../store/cycles'
 import { useApp } from '../store/state'
 import { master, assigneeOf, effective, sortIds } from '../store/scoring'
 import { pick, pickDesc } from '../i18n'
@@ -8,10 +9,10 @@ import { Empty, PageHeader, StatePill, fmtDay } from '../components/ui'
 import { norm } from '../components/Shell'
 import { NoteCard } from './CodeView'
 
-/** Personal follow-up notes: one optional private note per code, listed beside every code. */
+/** Personal follow-up notes: one optional private note per code in each cycle, listed beside every code. */
 export default function Notes() {
   const { t, lang, snap, user, cycleId, saveMyNote } = useApp(); const cfg = snap!.config; const cy = cycleId!
-  const notes = Object.fromEntries(Object.entries(snap!.answers[user!.id]?.notes || {}).filter(([, v]) => v.text.trim()))
+  const notes = Object.fromEntries(Object.entries(notesOf(cfg, snap!.answers[user!.id], cy)).filter(([, v]) => v.text.trim()))
   const n = Object.keys(notes).length
   const [vs, setVs] = useViewState('notes', { only: n > 0, p: '', q: '', mine: false }); const { only, p, q, mine } = vs
   const setOnly = (v: boolean) => setVs({ only: v }), setP = (v: string) => setVs({ p: v }), setQ = (v: string) => setVs({ q: v }), setMine = (v: boolean) => setVs({ mine: v })
@@ -36,7 +37,7 @@ export default function Notes() {
           <td className="align-top"><a className="code-id no-underline" href={'#/code/' + c.id}>{c.id}</a><div className="text-xs text-muted mt-1 whitespace-nowrap">{userName(assigneeOf(c.id, cy, cfg))}</div></td>
           <td className="max-w-xl align-top"><div className="line-clamp-3 text-sm">{pickDesc(lang, c)}</div></td>
           <td className="align-top"><StatePill state={e.state} /></td>
-          <td className="align-top"><NoteCard key={c.id} codeId={c.id} value={note?.text || ''} onSave={saveMyNote} compact />{note && note.text.trim() && <div className="text-xs text-muted mt-1">{fmtDay(note.updatedAt, lang)}</div>}</td>
+          <td className="align-top"><NoteCard key={cy + '|' + c.id} codeId={c.id} value={note?.text || ''} onSave={(id, text) => saveMyNote(cy, id, text)} compact />{note && note.text.trim() && <div className="text-xs text-muted mt-1">{fmtDay(note.updatedAt, lang)}</div>}</td>
         </tr>)}</tbody></table></div>}
     </div>
   )
