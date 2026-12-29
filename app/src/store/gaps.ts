@@ -1,4 +1,4 @@
-import type { AuditChange, Config, Cycle, GapWhy, Snapshot, AnswerStatus, Impact, Code } from '../types'
+import type { AuditChange, Config, Cycle, GapWhy, PathKey, PlanStep, Snapshot, AnswerStatus, Impact, Code } from '../types'
 import type { Pair } from './criteriaTypes'
 import { assigneeOf, departmentOf, effective, effectiveImpact, itemScore, master, resolveDept, sortIds, codePoints } from './scoring'
 
@@ -26,7 +26,7 @@ export interface GapRecord {
   /** why the answer is Partial or No, when it was set here and not on the answer itself */ why?: GapWhy | null
   /** the enhancement plan this gap belongs to (the id of the plan's own record), and the size of the work */ plan?: string | null; effort?: Effort | null
   /** only on a plan's own record: its name and success measure, and which of its texts are still the drafted ones (shown in the reader's language) */
-  title?: string; measure?: string; auto?: PlanText[]
+  title?: string; measure?: string; auto?: PlanText[]; path?: PathKey; steps?: PlanStep[]
   at: string; by: string; createdAt: string
 }
 /** `<cycle>/<code>#<requirement>` -> record */
@@ -108,6 +108,9 @@ export function diffGaps(cfg: Config, before: Record<string, GapRecord | undefin
     /* the details of a plan are written once, on the plan; its gaps only say that they joined it */
     const pt = (r?: GapRecord) => r?.plan ? patch[r.plan]?.title || before[r.plan]?.title || '' : ''
     add('gap.why', x?.why, y.why, 'gap'); add('gap.plan', pt(x), pt(y)); if (!isPlan && ((y.plan && patch[y.plan]) || (x?.plan && patch[x.plan]))) { add('gap.status', x?.status || 'open', y.status, 'gap'); continue }
+    add('gap.path', x?.path, y.path, 'gap')
+    if (y.steps) { const line = (ss?: PlanStep[]) => (ss || []).map(s => `${s.name[0]} ${s.due}`).join(' · '); const xs = x?.steps; if (!xs || line(xs) !== line(y.steps)) add('gap.steps', line(xs), line(y.steps))
+      y.steps.forEach((s, k) => { const o = xs?.[k]; if (!!s.done !== !!o?.done) add('gap.step', s.done ? '' : s.name[0], s.done ? s.name[0] : '') }) }
     add('gap.effort', x?.effort, y.effort, 'gap'); add('gap.measure', x?.measure, y.measure)
     add('gap.status', x?.status || 'open', y.status, 'gap'); add('gap.action', x?.action, y.action); if (x) add('gap.dept', x.dept, y.dept, 'dept'); add('gap.owner', x?.owner, y.owner); add('gap.due', x?.due, y.due); add('gap.cause', x?.cause, y.cause, 'gap'); add('gap.remedy', x?.remedy, y.remedy, 'gap')
     add('gap.priority', x?.priority ? String(x.priority) : '', y.priority ? String(y.priority) : ''); add('gap.decision', x?.decision, y.decision, 'gap'); add('gap.proof', x?.proof ? `${x.proof.title} — ${x.proof.url}` : '', y.proof ? `${y.proof.title} — ${y.proof.url}` : ''); add('gap.reason', x?.reason, y.reason); add('gap.note', x?.note, y.note) }

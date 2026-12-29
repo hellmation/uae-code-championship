@@ -1,4 +1,5 @@
 import { CAUSE, DECISION, EFFORT, GSTATUS, REMEDY, WHY } from './gaps'
+import { PATHS } from './paths'
 import type { AuditChange, AuditEntry, CodeAnswer, Config, ReviewsFile, Snapshot, WorkState } from '../types'
 import { effective, listedPartners } from './scoring'
 
@@ -62,7 +63,8 @@ export function diffConfig(a: Config, b: Config): AuditChange[] {
   /* settings: every value, by its path */
   const flat = (o: unknown, p = ''): Record<string, unknown> => o && typeof o === 'object' && !Array.isArray(o) ? Object.assign({}, ...Object.entries(o).map(([k, v]) => flat(v, p ? p + '.' + k : k))) : { [p]: o }
   const sa = flat(a.settings), sb = flat(b.settings)
-  for (const k of keys(sa, sb)) if (!same(sa[k], sb[k])) out.push(ch('setting', k, sa[k], sb[k], k === 'defaultAssigneeId' ? 'user' : typeof (sb[k] ?? sa[k]) === 'boolean' ? 'bool' : 'text', N))
+  const said = (v: unknown) => Array.isArray(v) && Array.isArray(v[0]) ? v.map(s => s[0]).join(' · ') : v   // the steps of a path: their names
+  for (const k of keys(sa, sb)) if (!same(sa[k], sb[k])) out.push(ch('setting', k, said(sa[k]), said(sb[k]), k === 'defaultAssigneeId' ? 'user' : typeof (sb[k] ?? sa[k]) === 'boolean' ? 'bool' : 'text', N))
   return out
 }
 
@@ -131,13 +133,14 @@ const F: Record<string, [string, string]> = {
   'intake.copy': ['نسخ ملف من مجلد المنسقين إلى مجلد الفريق', 'File copied from the focal points\' folder to the team folder'], 'intake.same': ['ملف المنسقين موجود مسبقًا في مجلد الفريق (لم يُنسخ)', 'Focal points\' file already in the team folder (not copied)'],
   'folder.add': ['ملف جديد في المجلد', 'New file in the folder'], 'folder.late': ['ملف أُضيف بعد اعتماد الكود', 'File added after the code was approved'], 'folder.remove': ['ملف حُذف أو نُقل', 'File removed or moved'], 'folder.modify': ['ملف تغيّر (الحجم · تاريخ التعديل)', 'File changed (size · modified time)'], 'folder.more': ['تغييرات أخرى لم تُفصَّل', 'More changes not itemised'], 'folder.rename': ['إعادة تسمية ملف', 'File renamed'], 'folder.move': ['نقل ملف', 'File moved'], 'folder.back': ['ملف حُذف ثم أُعيد (الملف نفسه)', 'File removed, then put back (same file)'], 'folder.backNew': ['ملف حُذف ثم وُضع مكانه ملف مختلف بالاسم نفسه', 'File removed, then a different file put back under the same name'],
   'req.why': ['سبب الإجابة', 'Reason for the answer'], 'gap.why': ['سبب الإجابة', 'Reason for the answer'], 'gap.plan': ['خطة التحسين', 'Enhancement plan'], 'gap.effort': ['الجهد', 'Effort'], 'gap.measure': ['مقياس النجاح', 'Success measure'],
+  'gap.path': ['مسار الخطة', 'Plan path'], 'gap.steps': ['خطوات الخطة ومواعيدها', 'Plan steps and dates'], 'gap.step': ['خطوة اكتملت', 'Step done'],
   'gap.status': ['حالة الفجوة', 'Gap status'], 'gap.action': ['الإجراء', 'Action'], 'gap.dept': ['الإدارة المنفذة', 'Action department'], 'gap.owner': ['مسؤول الإجراء', 'Action owner'], 'gap.due': ['موعد الإجراء', 'Action due date'], 'gap.cause': ['السبب الجذري', 'Root cause'], 'gap.remedy': ['نوع المعالجة', 'Remedy type'], 'gap.priority': ['الأولوية', 'Priority'], 'gap.decision': ['قرار الإدارة', 'Management decision'], 'gap.proof': ['دليل الإغلاق', 'Closing evidence'], 'gap.reason': ['سبب عدم التنفيذ', 'Reason not pursued'], 'gap.note': ['ملاحظة الإجراء', 'Action note'],
   currentCycle: ['الدورة الحالية', 'Current cycle'], 'entity.name': ['اسم الجهة', 'Entity name'], setting: ['إعداد', 'Setting'],
 }
 const SETTING: Record<string, [string, string]> = { 'scores.yes': ['درجة «نعم»', 'Score for Yes'], 'scores.partial': ['درجة «جزئي»', 'Score for Partial'], 'scores.no': ['درجة «لا»', 'Score for No'], 'points.high': ['نقاط الأثر العالي', 'High impact points'], 'points.medium': ['نقاط الأثر المتوسط', 'Medium impact points'], 'points.low': ['نقاط الأثر المنخفض', 'Low impact points'], 'points.none': ['نقاط الأثر غير المحدد', 'Unspecified impact points'],
   defaultAssigneeId: ['المُسند إليه الافتراضي', 'Default assignee'], fourEyes: ['مراجع آخر لأكواد الشخص نفسه', 'Another reviewer for one\'s own codes'], requireEvidence: ['اشتراط الدليل مع «نعم» و«جزئي»', 'Evidence required with Yes and Partial'], evidenceRoot: ['مسار مجلد الأدلة', 'Evidence folder path'], weekend: ['أيام العطلة الأسبوعية', 'Weekly days off'], holidays: ['العطلات الرسمية', 'Public holidays'] }
 const V: Record<string, Record<string, [string, string]>> = {
-  gap: { ...GSTATUS, ...CAUSE, ...REMEDY, ...DECISION, ...WHY, ...EFFORT },
+  gap: { ...GSTATUS, ...CAUSE, ...REMEDY, ...DECISION, ...WHY, ...EFFORT, ...Object.fromEntries(Object.entries(PATHS).map(([k, p]) => [k, p.name])) },
   state: { none: ['لم يبدأ', 'Not started'], draft: ['مسودة', 'Draft'], submitted: ['مُرسل للمراجعة', 'Submitted for review'], returned: ['مُعاد للتعديل', 'Returned'], approved: ['معتمد', 'Approved'] },
   status: { yes: ['نعم', 'Yes'], partial: ['جزئي', 'Partial'], no: ['لا', 'No'], na: ['لا ينطبق', 'Not applicable'] },
   impact: { high: ['عالي', 'High'], medium: ['متوسط', 'Medium'], low: ['منخفض', 'Low'] }, bool: { '1': ['نعم', 'Yes'], '0': ['لا', 'No'] },
@@ -145,6 +148,7 @@ const V: Record<string, Record<string, [string, string]>> = {
   text: { set: ['تم التعيين', 'Set'], changed: ['تم التغيير', 'Changed'], conclusive: ['قاطع', 'Conclusive'], editable: ['قابل للتعديل', 'Editable'], open: ['مفتوحة', 'Open'], closed: ['مغلقة', 'Closed'], planning: ['تخطيط', 'Planning'], review: ['قيد المراجعة', 'In review'] },
 }
 export const auditField = (c: AuditChange, lang: 'ar' | 'en') => { const i = lang === 'ar' ? 0 : 1; if (c.f === 'folder.late') return F[c.f][i] + (c.note ? (lang === 'ar' ? ` (اعتُمد ${c.note})` : ` (approved ${c.note})`) : '')
+  const pm = c.f === 'setting' && /^paths\.(\w+)\.(days|steps)$/.exec(c.on || ''); if (pm && PATHS[pm[1] as keyof typeof PATHS]) return `${pm[2] === 'days' ? ['مدة المسار', 'Path duration'][i] : ['خطوات المسار', 'Path steps'][i]}: ${PATHS[pm[1] as keyof typeof PATHS].name[i]}`
   if (c.f === 'setting' && c.on && SETTING[c.on]) return SETTING[c.on][i]; return (F[c.f] || [c.f, c.f])[i] + (c.f === 'setting' && c.on ? ` (${c.on})` : '') }
 /** The from / to value as text. `side`: which of the two. Empty values read as "—" (or as the natural default where there is one). */
 export function auditValue(c: AuditChange, side: 'from' | 'to', lang: 'ar' | 'en', cfg: Config): string {

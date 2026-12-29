@@ -10,6 +10,7 @@ import { Donut, STATE_COLOR, Ring } from '../components/charts'
 import type { WorkState } from '../types'
 import { readRecent } from '../store/local'
 import { useGaps } from '../store/useGaps'
+import { buildPlans } from '../store/plans'
 import { ASSESSOR_ASKS } from './Ready'
 
 export default function Home() {
@@ -29,7 +30,7 @@ export default function Home() {
     for (const c of mineCodes) { const e = effective(snap!, cy, c.id); if (e.state !== 'none' && evPartsPending(e.answer) > 0) evq++; if (e.state === 'returned') returned++; else if (e.state === 'draft') drafts++; else if (e.state === 'none') unanswered++
       for (const r of c.requirements) { const it = e.answer?.items[String(r.n)]; if (it?.clarify?.flag && snap!.reviews.clarifications?.[cy]?.[c.id]?.[String(r.n)]) replies++ } }
     return { returned, drafts, unanswered, replies, evq } }, [mineCodes, snap, cy])
-  const { rows: gapList } = useGaps(); const lateGaps = gapList.filter(g => g.late && g.assignee === user!.id).length
+  const { rows: gapList } = useGaps(); const lateGaps = gapList.filter(g => g.late && !g.rec?.plan && g.assignee === user!.id).length; const { gaps: gapFile, cycleId: gapCy, isAdmin } = useApp(); const lateSteps = useMemo(() => buildPlans(gapList, gapFile, gapCy!, snap!.config).plans.filter(p => p.late && (isAdmin || p.rows.some(r => r.assignee === user!.id))).length, [gapList, gapFile, gapCy, snap, user, isAdmin])
   const recent = useMemo(() => readRecent(user!.id, cy).slice(0, 6), [user, cy])
   /* one of the assessor's questions each day, from the readiness guide */
   const ask = ASSESSOR_ASKS[Math.floor(Date.now() / 86400000) % ASSESSOR_ASKS.length][lang === 'ar' ? 0 : 1]
@@ -40,7 +41,7 @@ export default function Home() {
   const cname = cycle ? (lang === 'ar' ? cycle.name : (cycle.name_en || cycle.name)) : ''
   type Act = { n: number; label: string; href: string; icon: 'alert' | 'edit' | 'question' | 'tasks'; kind: 'bad' | 'warn' | 'flag' | 'muted' }
   const actions: Act[] = ([
-    { n: acts.returned, label: t('returnedToYou'), href: '#/my?f=returned', icon: 'alert', kind: 'bad' }, { n: acts.replies, label: t('awaitingYourReply'), href: '#/my?f=clarify', icon: 'question', kind: 'flag' }, { n: lateGaps, label: lang === 'ar' ? 'إجراءات متأخرة لفجوات أكوادك' : 'Late actions on gaps in your codes', href: '#/gaps?f=late&who=' + user!.id, icon: 'alert', kind: 'bad' },
+    { n: acts.returned, label: t('returnedToYou'), href: '#/my?f=returned', icon: 'alert', kind: 'bad' }, { n: acts.replies, label: t('awaitingYourReply'), href: '#/my?f=clarify', icon: 'question', kind: 'flag' }, { n: lateGaps, label: lang === 'ar' ? 'إجراءات متأخرة لفجوات أكوادك' : 'Late actions on gaps in your codes', href: '#/gaps?f=late&who=' + user!.id, icon: 'alert', kind: 'bad' }, { n: lateSteps, label: lang === 'ar' ? 'خطط تحسين متأخرة عن خطوتها' : 'Enhancement plans late on a step', href: '#/gaps?v=plans', icon: 'target', kind: 'bad' },
     { n: acts.evq, label: t('answerEvQ'), href: '#/my?f=evq', icon: 'question', kind: 'warn' }, { n: acts.drafts, label: t('continueDraft'), href: '#/my?f=draft', icon: 'edit', kind: 'warn' }, { n: acts.unanswered, label: t('notStarted'), href: '#/my?f=none', icon: 'tasks', kind: 'muted' }] as Act[]).filter(a => a.n > 0)
   return (
     <div>

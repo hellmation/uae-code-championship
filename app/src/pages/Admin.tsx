@@ -9,6 +9,7 @@ import { Avatar, PageHeader, useToast, errMsg, Modal, Req, Opt, fmtDay } from '.
 import { makePassword } from '../store/password'
 import { DEFAULT_EVIDENCE_ROOT } from '../store/evidenceFolder'
 import { Icon } from '../components/icons'
+import { PathSettings } from '../components/PathSettings'
 import type { Department, Impact, Partner, Project, Role, User } from '../types'
 import { parsePartnerLines } from '../store/partnersPaste'
 
@@ -204,6 +205,7 @@ export default function Admin() {
             <p className="m-0 text-sm panel px-3 py-2">{t('timelineNow')} <b className="num">{Math.max(0, Math.ceil((new Date(cyc.due).getTime() - Date.now()) / 86400000))}</b> {t('daysUnit')} · <b className="num">{workdaysUntil(cyc.due, cfg)}</b> {t('workdayUnit')}</p>
           </>}
         </div>
+        <PathSettings cfg={cfg} commit={paths => commit({ ...cfg, settings: { ...cfg.settings, paths } }, 'paths')} />
       </div>}
       {tab === 'audit' && <AuditLog entries={snap!.audit} />}
     </div>

@@ -47,6 +47,8 @@ export interface Settings {
   /** Weekly days off (0 = Sunday … 6 = Saturday) and official holidays (YYYY-MM-DD), left out when counting the working days to a due date. */
   weekend?: number[]
   holidays?: string[]
+  /** the ready-made paths of the enhancement plans, where an administrator changed them */
+  paths?: Partial<Record<PathKey, { days: number; steps: [string, string, number][] }>>
 }
 /** `mergedInto`: this unit is no longer reported on its own; anything still pointing at it resolves to the unit that replaced it. */
 export interface Department { id: string; name_ar: string; name_en: string; active: boolean; mergedInto?: string }
@@ -81,6 +83,10 @@ export interface Config {
 
 export type EvidenceStrength = 'conclusive' | 'editable'
 export interface Evidence { id: string; type: 'link' | 'file'; title: string; url: string; addedAt: string; addedBy: string; strength?: EvidenceStrength | null }
+/** the usual ways to close a gap */
+export type PathKey = 'submit' | 'sop' | 'digital' | 'routine' | 'decision'
+/** One step of an enhancement plan; `check` marks the last one, the evaluator's check of the evidence. */
+export interface PlanStep { name: [string, string]; due: string; dept?: string | null; done?: string; by?: string; check?: boolean }
 export type GapWhy = 'proof' | 'weak' | 'partly' | 'none'
 export interface ItemAnswer {
   status: AnswerStatus | null

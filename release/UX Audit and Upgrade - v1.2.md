@@ -464,3 +464,11 @@ Checked with made-up data: marked text was put in every kind of record of a test
 - **Department plan as PDF**, one section for each department, and an "Enhancement plans" sheet in the Excel export.
 
 Not applied: the SOP's rule that moves some Track A gaps up one priority level, because the tool does not record the journey stage. The priority can be changed on each plan.
+
+## Update, v1.23: ready-made paths, steps and one button
+
+- **Five paths.** Submit the evidence; create a policy, process or SOP; change a system or digital service; start a regular activity; needs a decision or another entity. Each has its steps and suggested time. The tool suggests one from the evaluator's reason and the type of evidence. An administrator can change the steps and days in Settings.
+- **Approval takes three choices:** the path, the owner and the finish date. The step dates are spread over the working days. The other fields are under "More details"; effort and remedy type follow from the path and the date.
+- **One button.** "Step done" moves a plan to its next step. The status (on track, late, completed) is worked out, never typed. The last step is the evaluator's check: the accepted requirements are closed with their proof, and the plan is complete when none is left open.
+- **The page opens on what needs the person:** late steps, steps due within 7 days, plans to approve. Home shows plans late on a step.
+- Plans approved in v1.22 get steps by themselves, between their approval and their due date.
