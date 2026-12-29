@@ -1,4 +1,4 @@
-import { CAUSE, DECISION, GSTATUS, REMEDY } from './gaps'
+import { CAUSE, DECISION, EFFORT, GSTATUS, REMEDY, WHY } from './gaps'
 import type { AuditChange, AuditEntry, CodeAnswer, Config, ReviewsFile, Snapshot, WorkState } from '../types'
 import { effective, listedPartners } from './scoring'
 
@@ -8,7 +8,7 @@ import { effective, listedPartners } from './scoring'
  * moment, so an entry still reads correctly after something is renamed or deleted. Private notes and password values
  * are never recorded. */
 
-export type ValueKind = 'dept' | 'depts' | 'user' | 'project' | 'state' | 'status' | 'impact' | 'bool' | 'role' | 'cycle' | 'rating' | 'text'
+export type ValueKind = 'gap' | 'dept' | 'depts' | 'user' | 'project' | 'state' | 'status' | 'impact' | 'bool' | 'role' | 'cycle' | 'rating' | 'text'
 const cut = (s: unknown, n = 280) => { const x = s === null || s === undefined ? '' : String(s); return x.length > n ? x.slice(0, n) + '…' : x }
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const keys = (...os: (object | undefined | null)[]) => [...new Set(os.flatMap(o => Object.keys(o || {})))]
@@ -75,6 +75,7 @@ export function diffAnswer(codeId: string, a: CodeAnswer | null | undefined, b: 
     if ((x?.status ?? null) !== (y?.status ?? null)) out.push(ch('req.status', r, x?.status, y?.status, 'status'))
     if ((x?.justification || '') !== (y?.justification || '')) out.push(ch('req.justification', r, x?.justification, y?.justification))
     if ((x?.note || '') !== (y?.note || '')) out.push(ch('req.note', r, x?.note, y?.note))
+    if ((x?.why || '') !== (y?.why || '')) out.push(ch('req.why', r, x?.why, y?.why, 'gap'))
     const ex = x?.evidence || [], ey = y?.evidence || []
     for (const e of ey) if (!ex.some(q => q.id === e.id || q.url === e.url)) out.push(ch('req.evidence.add', r, null, e.title ? `${e.title} — ${e.url}` : e.url))
     for (const e of ex) if (!ey.some(q => q.id === e.id || q.url === e.url)) out.push(ch('req.evidence.remove', r, e.title ? `${e.title} — ${e.url}` : e.url, null))
@@ -129,13 +130,14 @@ const F: Record<string, [string, string]> = {
   'intake.decline': ['ملف من المنسقين لم يُقبل بعد مراجعته (لم يُنسخ)', 'Focal points\' file not accepted after review (not copied)'],
   'intake.copy': ['نسخ ملف من مجلد المنسقين إلى مجلد الفريق', 'File copied from the focal points\' folder to the team folder'], 'intake.same': ['ملف المنسقين موجود مسبقًا في مجلد الفريق (لم يُنسخ)', 'Focal points\' file already in the team folder (not copied)'],
   'folder.add': ['ملف جديد في المجلد', 'New file in the folder'], 'folder.late': ['ملف أُضيف بعد اعتماد الكود', 'File added after the code was approved'], 'folder.remove': ['ملف حُذف أو نُقل', 'File removed or moved'], 'folder.modify': ['ملف تغيّر (الحجم · تاريخ التعديل)', 'File changed (size · modified time)'], 'folder.more': ['تغييرات أخرى لم تُفصَّل', 'More changes not itemised'], 'folder.rename': ['إعادة تسمية ملف', 'File renamed'], 'folder.move': ['نقل ملف', 'File moved'], 'folder.back': ['ملف حُذف ثم أُعيد (الملف نفسه)', 'File removed, then put back (same file)'], 'folder.backNew': ['ملف حُذف ثم وُضع مكانه ملف مختلف بالاسم نفسه', 'File removed, then a different file put back under the same name'],
+  'req.why': ['سبب الإجابة', 'Reason for the answer'], 'gap.why': ['سبب الإجابة', 'Reason for the answer'], 'gap.plan': ['خطة التحسين', 'Enhancement plan'], 'gap.effort': ['الجهد', 'Effort'], 'gap.measure': ['مقياس النجاح', 'Success measure'],
   'gap.status': ['حالة الفجوة', 'Gap status'], 'gap.action': ['الإجراء', 'Action'], 'gap.dept': ['الإدارة المنفذة', 'Action department'], 'gap.owner': ['مسؤول الإجراء', 'Action owner'], 'gap.due': ['موعد الإجراء', 'Action due date'], 'gap.cause': ['السبب الجذري', 'Root cause'], 'gap.remedy': ['نوع المعالجة', 'Remedy type'], 'gap.priority': ['الأولوية', 'Priority'], 'gap.decision': ['قرار الإدارة', 'Management decision'], 'gap.proof': ['دليل الإغلاق', 'Closing evidence'], 'gap.reason': ['سبب عدم التنفيذ', 'Reason not pursued'], 'gap.note': ['ملاحظة الإجراء', 'Action note'],
   currentCycle: ['الدورة الحالية', 'Current cycle'], 'entity.name': ['اسم الجهة', 'Entity name'], setting: ['إعداد', 'Setting'],
 }
 const SETTING: Record<string, [string, string]> = { 'scores.yes': ['درجة «نعم»', 'Score for Yes'], 'scores.partial': ['درجة «جزئي»', 'Score for Partial'], 'scores.no': ['درجة «لا»', 'Score for No'], 'points.high': ['نقاط الأثر العالي', 'High impact points'], 'points.medium': ['نقاط الأثر المتوسط', 'Medium impact points'], 'points.low': ['نقاط الأثر المنخفض', 'Low impact points'], 'points.none': ['نقاط الأثر غير المحدد', 'Unspecified impact points'],
   defaultAssigneeId: ['المُسند إليه الافتراضي', 'Default assignee'], fourEyes: ['مراجع آخر لأكواد الشخص نفسه', 'Another reviewer for one\'s own codes'], requireEvidence: ['اشتراط الدليل مع «نعم» و«جزئي»', 'Evidence required with Yes and Partial'], evidenceRoot: ['مسار مجلد الأدلة', 'Evidence folder path'], weekend: ['أيام العطلة الأسبوعية', 'Weekly days off'], holidays: ['العطلات الرسمية', 'Public holidays'] }
 const V: Record<string, Record<string, [string, string]>> = {
-  gap: { ...GSTATUS, ...CAUSE, ...REMEDY, ...DECISION },
+  gap: { ...GSTATUS, ...CAUSE, ...REMEDY, ...DECISION, ...WHY, ...EFFORT },
   state: { none: ['لم يبدأ', 'Not started'], draft: ['مسودة', 'Draft'], submitted: ['مُرسل للمراجعة', 'Submitted for review'], returned: ['مُعاد للتعديل', 'Returned'], approved: ['معتمد', 'Approved'] },
   status: { yes: ['نعم', 'Yes'], partial: ['جزئي', 'Partial'], no: ['لا', 'No'], na: ['لا ينطبق', 'Not applicable'] },
   impact: { high: ['عالي', 'High'], medium: ['متوسط', 'Medium'], low: ['منخفض', 'Low'] }, bool: { '1': ['نعم', 'Yes'], '0': ['لا', 'No'] },
@@ -163,6 +165,7 @@ export function auditSubject(c: AuditChange, lang: 'ar' | 'en', cfg: Config): { 
   const on = c.on || ''; if (on.startsWith('c:')) { const [code, req] = on.slice(2).split('#'); return { code, req } }
   const id = on.slice(2); const pickName = <T extends { id: string; name_ar: string; name_en?: string }>(xs: T[] | undefined) => { const x = (xs || []).find(y => y.id === id); return x ? (lang === 'ar' ? x.name_ar : x.name_en || x.name_ar) : '' }
   if (on.startsWith('u:')) return { text: pickName(cfg.users) || (c.f === 'user.add' ? '' : id) }; if (on.startsWith('p:')) return { text: pickName(cfg.projects) || (c.f === 'project.add' ? '' : id) }
+  if (on.startsWith('g:')) return { text: `${lang === 'ar' ? 'خطة' : 'Plan'}: ${id}` }
   if (on.startsWith('n:')) return { text: pickName(listedPartners(cfg)) || (c.f === 'partner.add' ? '' : id) }
   if (on.startsWith('d:')) return { text: pickName(cfg.departments) || (c.f === 'dept.add' ? '' : id) }; if (on.startsWith('y:')) return { text: id }
   return {}

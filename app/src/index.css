@@ -1208,6 +1208,31 @@ html[dir="rtl"] .in-credit { letter-spacing: 0; font-size: .82rem; }
 .gpd-link { justify-self: start; align-self: flex-start; background: none; border: 0; padding: .35rem 0; min-height: 24px; color: var(--accent-ink); font: inherit; font-size: .84rem; text-decoration: underline; cursor: pointer; } .gp-err { color: var(--bad-ink); font-size: .82rem; }
 .gpd [aria-invalid=true] { border-color: var(--bad); }
 @media screen and (max-width: 640px) { .gpd-grid { grid-template-columns: minmax(0, 1fr); } }
+/* the reason behind a Partial or No */
+.why-seg { max-width: 100%; } .why-hint { margin: .35rem 0 0; font-size: .84rem; color: var(--fg-2); }
+.why-seg > button[aria-pressed="true"] { background: var(--fg); color: var(--surface); }
+/* enhancement plans */
+.gp-view { margin-bottom: 1rem; } .gp-view > button { font-size: .95rem; padding: .5rem 1rem; } .gp-view .num { font-size: .8rem; opacity: .8; }
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+.pl-card { display: flex; flex-direction: column; gap: .6rem; min-width: 0; } .pl-card h2 { margin: 0; font-size: 1.08rem; line-height: 1.45; text-wrap: balance; }
+.pl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; } .pl-pts { white-space: nowrap; font-size: .84rem; color: var(--fg-2); } .pl-pts b { font-size: 1.5rem; line-height: 1; color: var(--fg); }
+.pl-dept { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: .9rem; font-weight: 600; color: var(--fg-2); } .pl-dept .ico, .pl-dept svg { width: 15px; height: 15px; flex: none; }
+.pl-act { margin: 0; font-size: .93rem; line-height: 1.6; } .pl-codes { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.pl-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; margin: auto 0 0; padding-top: .7rem; border-top: 1px solid var(--line); } .pl-card dt { font-size: .78rem; color: var(--fg-2); } .pl-card dd { margin: 0; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.pl-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.pl-ask-h { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; } .pl-ask-h p { flex: 1 1 18rem; margin: 0; line-height: 1.55; } .pl-ask-h > .ico, .pl-ask-h > svg { color: var(--warn-ink); flex: none; }
+.pl-asks, .pl-list { list-style: none; margin: .8rem 0 0; padding: 0; } .pl-asks { max-height: 32rem; overflow: auto; }
+.pl-asks li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.2rem; padding: .75rem 0; border-top: 1px solid var(--line); } .pl-ask-w { flex: 1 1 20rem; display: grid; gap: .25rem; font-size: .93rem; line-height: 1.5; } .pl-ask-w small { color: var(--fg-2); }
+.pl-ask-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); font-size: .9rem; }
+.pl-h { margin: 0; font-size: 1rem; } .pl-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; padding: .7rem 0; border-top: 1px solid var(--line); } .pl-list li > input { margin-top: .35rem; } .pl-list li > div { display: grid; gap: .25rem; font-size: .92rem; line-height: 1.5; } .pl-list small { color: var(--fg-2); font-size: .82rem; } .pl-list li:not([data-on]) > div { opacity: .75; }
+.pl-people { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+@media print {
+  .gp-view { display: none !important; } .pl-sheet { break-before: page; } .pl-sheet[data-first] { break-before: auto; }
+  .pl-sum { margin: 0 0 .5rem; font-size: 9pt; } .pl-sheet table { width: 100%; border-collapse: collapse; font-size: 7.6pt; line-height: 1.4; } .pl-sheet thead { display: table-header-group; }
+  .pl-sheet th, .pl-sheet td { border: .6pt solid #bdb7aa; padding: 3px 5px; text-align: start; vertical-align: top; } .pl-sheet th { background: #efe8d8; color: #111; font-weight: 700; }
+  .pl-sheet td:nth-child(2) { width: 30%; } .pl-sheet td:nth-child(2) > * { display: block; margin-bottom: 2px; } .pl-sheet td:nth-child(4) { width: 15%; } .pl-sheet td:nth-child(5), .pl-sheet td:nth-child(6) { width: 6%; }
+  .pl-sheet ul { margin: 0; padding: 0; list-style: none; } .pl-sheet li { break-inside: avoid; margin-bottom: 2.5px; } .pl-sheet small { display: block; color: #555; font-size: 6.8pt; }
+}
 @media print { .gaps .fbar, .gaps .page-head { display: none !important; } .gp-tbl { font-size: 8.5pt; } .gp-tbl tr { break-inside: avoid; } .gp-what, .gp-act { min-width: 0; } }
 /* closing a cycle, and one's own codes in the review list */
 .clz { display: grid; gap: .9rem; } .clz-ok { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--ok-ink); font-weight: 600; } .clz-ok svg { width: 18px; height: 18px; }

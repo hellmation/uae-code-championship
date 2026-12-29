@@ -81,10 +81,13 @@ export interface Config {
 
 export type EvidenceStrength = 'conclusive' | 'editable'
 export interface Evidence { id: string; type: 'link' | 'file'; title: string; url: string; addedAt: string; addedBy: string; strength?: EvidenceStrength | null }
+export type GapWhy = 'proof' | 'weak' | 'partly' | 'none'
 export interface ItemAnswer {
   status: AnswerStatus | null
   justification?: string
   note?: string
+  /** why the answer is Partial or No, set by the evaluator after looking at the evidence: the proof is missing, the proof is weak or old, partly done, not done */
+  why?: GapWhy | null
   evidence: Evidence[]
   /** The three evidence questions answered for the shared folder linked above: governing document, proof of execution, quality monitoring. */
   evidenceParts?: { doc?: boolean | null; exec?: boolean | null; monitor?: boolean | null }

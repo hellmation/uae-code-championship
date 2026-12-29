@@ -19,12 +19,12 @@ export function useCountUp(target: number, ms = 900): number { const k = useProg
 /** A KPI value that counts up; keeps any suffix (e.g. %). */
 export function CountUp({ value, decimals = 0, suffix = '' }: { value: number; decimals?: number; suffix?: string }) { const v = useCountUp(value); return <>{decimals ? v.toFixed(decimals) : Math.round(v).toLocaleString('en')}{suffix}</> }
 /** Report header shown only when printing: logo, title, cycle and date. */
-export function PrintHeader({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
+export function PrintHeader({ title, sub, foot = true }: { title: ReactNode; sub?: ReactNode; /** off for the second and later headings of one print-out: the foot repeats by itself */ foot?: boolean }) {
   const { lang, t, snap } = useApp(); const date = new Date().toLocaleDateString(lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { dateStyle: 'long' })
   const entity = snap ? (lang === 'ar' ? snap.config.entity.name_ar : snap.config.entity.name_en) : ''
   void lockupDark
   return <><div className="print-head"><div><div className="pt">{title}</div>{sub && <div className="text-sm text-muted">{sub}</div>}<div className="text-xs text-muted">{entity} · {t('appName')} · {date}</div></div><img src={lockupLight} alt="" /></div>
-    <div className="print-foot"><span>{entity} · {t('appName')}</span><span>{title} · {date}</span></div></>
+    {foot && <div className="print-foot"><span>{entity} · {t('appName')}</span><span>{title} · {date}</span></div>}</>
 }
 
 export function Pill({ kind, children, dot }: { kind: 'ok' | 'warn' | 'bad' | 'info' | 'flag' | 'muted' | 'accent'; children: ReactNode; dot?: boolean }) {

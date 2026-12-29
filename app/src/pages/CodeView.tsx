@@ -12,6 +12,8 @@ import { Icon } from '../components/icons'
 import { CriterionGuide } from '../components/CriterionGuide'
 import { EvidenceRate } from '../components/EvidenceRate'
 import { EvidenceDrop } from '../components/EvidenceDrop'
+import { WhyEdit, WhyPill } from '../components/GapWhy'
+import { whysFor } from '../store/gaps'
 import { EvidencePartsEdit, EvidencePartsView, partsAnswered } from '../components/EvidenceParts'
 import { intakeOf, intakeFolder, intakeFolderPath } from '../store/intake'
 import { DEFAULT_EVIDENCE_ROOT } from '../store/evidenceFolder'
@@ -108,6 +110,7 @@ export default function CodeView({ id }: { id: string }) {
     [vals.every(v => v?.status), t('needAllStatuses')],
     [!cfg.settings.requireEvidence || vals.every(v => !needsEvidence(v?.status) || v.evidence.length > 0), t('needEvidence')],
     [vals.every(v => !needsEvidence(v?.status) || partsAnswered(v)), t('evPartsMissing')],
+    [vals.every(v => !whysFor(v?.status).length || !!v?.why), t('whyMissing')],
     [vals.every(v => v?.status !== 'na' || !!v.justification?.trim()), t('needJustification')],
     [!vals.some(v => v?.clarify?.flag), t('openClarification')],
     ...(cfg.deptConfirm?.[code.id] ? [[deptConfirmed, t('needDeptConfirm')] as [boolean, string]] : []),
@@ -223,9 +226,10 @@ export default function CodeView({ id }: { id: string }) {
               {canEdit ? <>
                 <div className="label !mb-1">{t('evaluation')}<Req /></div>
                 <div className="flex flex-wrap gap-3 items-center">
-                  <div className="seg seg-status" role="group" aria-label={t('status')}>{(['yes', 'partial', 'no', 'na'] as AnswerStatus[]).map(s => <button key={s} data-v={s} aria-pressed={it.status === s} onClick={() => upd(r.n, s === 'na' ? { status: s } : { status: s, justification: '' })}>{t(s)}</button>)}</div>
+                  <div className="seg seg-status" role="group" aria-label={t('status')}>{(['yes', 'partial', 'no', 'na'] as AnswerStatus[]).map(s => <button key={s} data-v={s} aria-pressed={it.status === s} onClick={() => upd(r.n, { ...(s === 'na' ? { status: s } : { status: s, justification: '' }), why: it.why && whysFor(s).includes(it.why) ? it.why : null })}>{t(s)}</button>)}</div>
                   <label className={`flex items-center gap-1.5 text-sm ms-auto cursor-pointer px-2 py-1 rounded-lg ${it.clarify?.flag ? 'bg-flag-soft text-flag-ink' : 'text-muted hover:text-fg'}`}><input type="checkbox" checked={!!it.clarify?.flag} onChange={e => upd(r.n, { clarify: { flag: e.target.checked, question: it.clarify?.question || '', raisedAt: e.target.checked ? now() : it.clarify?.raisedAt } })} /><Icon name="question" />{t('needsClarification')}<Opt /></label>
                 </div>
+                {whysFor(it.status).length > 0 && <WhyEdit status={it.status} value={it.why || null} onChange={why => upd(r.n, { why })} idp={`req-${r.n}`} required />}
                 {it.clarify?.flag && <div className="rounded-lg bg-flag-soft p-3 flex flex-col gap-1"><label className="label" htmlFor={`req-${r.n}-q`}>{t('clarificationQuestion')}<Opt /></label><textarea id={`req-${r.n}-q`} className="textarea" rows={2} value={it.clarify.question} onChange={e => upd(r.n, { clarify: { ...it.clarify!, question: e.target.value } })} />{ca && <div className="text-sm mt-1"><b>{t('clarificationAnswer')}</b> ({fmtDate(ca.answeredAt, lang)}): {ca.answer} <button className="btn btn-sm ms-2" onClick={() => upd(r.n, { clarify: { flag: false, question: it.clarify!.question, raisedAt: it.clarify!.raisedAt } })}><Icon name="check" />{t('clearFlag')}</button></div>}</div>}
                 {!it.clarify?.flag && ca && <div className="text-sm text-muted"><b>{t('clarificationAnswer')}</b>: {ca.answer}</div>}
                 {it.status === 'na' && <div className="field"><label className="label" htmlFor={`req-${r.n}-j`}>{t('justification')}<Req /></label><textarea id={`req-${r.n}-j`} className="textarea" rows={2} value={it.justification || ''} onChange={e => upd(r.n, { justification: e.target.value })} /></div>}
@@ -325,6 +329,7 @@ function ReadOnly({ it, ca, projName, deptLabel, codeId, late, onAdminEdit, edit
   const { t } = useApp()
   return <div className="text-sm flex flex-col gap-1">
     {deptLabel && <div className="text-muted"><span className="font-medium text-fg-2">{t('reqDepartment')}:</span> {deptLabel}</div>}
+    {whysFor(it.status).length > 0 && it.why && <div><WhyPill why={it.why} /></div>}
     {it.status === 'na' && it.justification && <div><span className="font-medium text-fg-2">{t('justification')}:</span> {it.justification}</div>}
     {it.evidence.length > 0 && <div className="flex flex-wrap gap-2 items-center">{it.evidence.map(e => <span key={e.id} className="inline-flex items-center gap-1"><a className={`pill ${e.strength === 'conclusive' ? 'pill-ok' : e.strength === 'editable' ? 'pill-warn' : 'pill-muted'} no-underline`} href={e.url} target="_blank" rel="noreferrer" title={e.strength ? t(e.strength === 'conclusive' ? 'strengthConclusive' : 'strengthEditable') : undefined}><Icon name="link" style={{ width: 12, height: 12 }} />{e.title || e.url}</a><EvidenceRate codeId={codeId} ev={e} /></span>)}</div>}
     {(onAdminEdit || editedBy) && <div className="flex flex-wrap items-center gap-2 text-xs">{onAdminEdit && <button type="button" className="btn btn-xs" onClick={onAdminEdit}><Icon name="edit" />{t('editEvidence')}</button>}{editedBy && <span className="text-info-ink">{t('evidenceEditedBy')}: {editedBy}</span>}</div>}

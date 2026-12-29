@@ -455,3 +455,12 @@ The opening, connecting and saving of the tool are unchanged.
 - **Browse the code, PDF report.** "Best evidence" is a new optional column, off by default: for each requirement, the evidence that suits its monitoring criterion, as on the code's page. With many columns switched on, the pages turn to landscape.
 
 Checked with made-up data: marked text was put in every kind of record of a testing cycle, then 24 page views and the Excel file of the new cycle were searched for it (none found), and the testing cycle was opened to confirm it was all still there. The two evidence archives were checked with simulated folders.
+
+## Update, v1.22: enhancement plans drafted from the evidence review
+
+- **The reason is recorded with the answer.** Every Partial or No now needs one click on why: done but the proof is missing, the proof is weak or old, partly done, or not done. The first two are evidence gaps, the last two service gaps. A code cannot be sent for review without it. Answers sent earlier stay as they are; their reasons can be recorded on the Gaps and plans page.
+- **Plans are drafted by the tool.** Gaps of approved codes are grouped by department: evidence gaps by the type of evidence needed, service gaps by sub-pillar. The draft has an action, the evidence required, the points to recover, a suggested date, an effort and a priority (matrix B5 of the SOP). Fixed rules only, on the computer itself. A draft is not stored until someone approves it.
+- **A person approves.** Administrators and reviewers approve any plan; an evaluator approves a plan made only of their own codes. Approval gives every gap in the plan its action, owner and date. A plan can be edited, extended with new gaps, or returned to a draft.
+- **Department plan as PDF**, one section for each department, and an "Enhancement plans" sheet in the Excel export.
+
+Not applied: the SOP's rule that moves some Track A gaps up one priority level, because the tool does not record the journey stage. The priority can be changed on each plan.
