@@ -8,6 +8,7 @@ Collects the Federal Tax Authority's self-assessment against the UAE Code for Go
 - `app/` — the tool. Vite + React + TypeScript, Tailwind, ExcelJS. Builds to one self-contained HTML file with the FTA brand assets and the IBM Plex Sans / IBM Plex Sans Arabic / Noto Kufi Arabic fonts embedded, so it works offline.
 - `release/UAE-Code-Championship.html` — the built single file to drop in the shared folder.
 - `vercel.json` — hosts that one file as a website; nothing else in the repository is served.
+- `photos/` — team and standings photos. The tool does not use them yet.
 
 ## What is not in this repository
 The repository is public. It holds the tool and the reference data (codes, departments, names). Answers, scores and evidence files stay in the shared folder and must never be committed here; evidence opens only through the shared folder connected in the person's own browser. Internal Word and Excel documents are kept out as well.
