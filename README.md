@@ -7,7 +7,7 @@ Collects the Federal Tax Authority's self-assessment against the UAE Code for Go
 - `data/` — bilingual master dataset extracted from the official PDF, project list, extraction scripts. See `data/README.md`.
 - `app/` — the tool. Vite + React + TypeScript, Tailwind, ExcelJS. Builds to one self-contained HTML file with the FTA brand assets and the IBM Plex Sans / IBM Plex Sans Arabic / Noto Kufi Arabic fonts embedded, so it works offline.
 - `release/UAE-Code-Championship.html` — the built single file to drop in the shared folder.
-- `vercel.json` — hosts that one file as a website; nothing else in the repository is served.
+- `vercel.json` and `app/vercel.json` — host that one file as a website; nothing else in the repository is served. The second is the one used when the Vercel project's root directory is `app`. Keep them the same apart from the path.
 - `photos/` — team and standings photos. The tool does not use them yet.
 
 ## What is not in this repository
