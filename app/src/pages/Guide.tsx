@@ -8,6 +8,7 @@ import { FilterSearch } from '../components/filters'
 import { Icon } from '../components/icons'
 import { norm } from '../components/Shell'
 import { StoryChrome, reduced, useStory } from '../components/story'
+import { cameBack, useKept } from '../store/viewState'
 import capital from '../assets/guide/capital.webp'
 import sands from '../assets/guide/sands.webp'
 import shoals from '../assets/guide/shoals.webp'
@@ -91,10 +92,10 @@ const d = (i: number) => ({ '--i': i }) as CSSProperties
 
 export default function Guide() {
   const { t, lang } = useApp(); const x = (p: Pair) => p[lang === 'ar' ? 0 : 1]; const L = (ar: string, en: string) => lang === 'ar' ? ar : en
-  const asked = typeInHash(); const [q, setQ] = useState(''); const [open, setOpen] = useState<Set<string>>(() => new Set(asked ? [asked] : []))
-  const [jump, setJump] = useState<{ k: string; n: number }>({ k: asked, n: 0 })
+  const asked = typeInHash(); const [q, setQ] = useKept('guide:q', () => ''); const [open, setOpen] = useKept<Set<string>>('guide:open', () => new Set(asked ? [asked] : []))
+  const [jump, setJump] = useState<{ k: string; n: number }>({ k: cameBack() ? '' : asked, n: 0 })
   const [k, setK] = useState(() => reduced() ? 1 : 0); const [counted, setCounted] = useState(false)
-  const [picked, setPicked] = useState<Record<number, number>>({}); const [qi, setQi] = useState(0)
+  const [picked, setPicked] = useKept<Record<number, number>>('guide:quiz', () => ({})); const [qi, setQi] = useKept('guide:q-at', () => 0)
   const keep = useRef<{ q: string; open: Set<string> } | null>(null)
   const story = useStory({ deck: { title: t('guide'), prepare: () => { keep.current = { q, open }; setQ(''); setOpen(new Set(CRIT_TYPES.map(([key]) => key))) }, restore: () => { const o = keep.current; if (o) { setQ(o.q); setOpen(o.open) } }, steps: { scene: 'quiz', count: QUIZ.length, at: qi, set: setQi } }, scenes: SCENES, lang, pinned: { scene: 'families', count: FAMILIES.length }, onSeen: s => { if (s === 'map') setCounted(true) } })
   const { root, pin, present, pi } = story

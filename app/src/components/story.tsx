@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { flushSync } from 'react-dom'
 import { Icon } from './icons'
 import { printDeck, useDeckPrint } from './deck'
+import { cameBack, kept } from '../store/viewState'
 
 /* A page told as a sequence of scenes: one scroll while reading, one slide at a time while presenting.
  * Used by "Introducing the Code" and "Evidence guidelines". A page marks each scene with data-scene and wraps its content in .in-wrap. */
@@ -34,10 +35,15 @@ export interface Story {
 
 export function useStory({ scenes: names, lang, pinned, onSeen, deck }: StoryOptions): Story {
   const root = useRef<HTMLDivElement>(null); const pin = useRef<HTMLElement>(null); const ctl = useRef<HTMLDivElement>(null); const bar = useRef<HTMLElement>(null)
-  const [present, setPresent] = useState(false); const [cur, setCur] = useState(0); const [pi, setPi] = useState(0)
-  const [playing, setPlaying] = useState(false); const [speed, setSpeed] = useState(1); const [quiet, setQuiet] = useState(false)
+  /* someone who opened a link from a slide comes back to that slide, still presenting; while reading, the scroll position brings them back */
+  const [spot] = useState(() => 'story:' + names.join()); const [was] = useState(() => { const w = cameBack() ? kept.get(spot) as { present: boolean; cur: number; pi: number; speed: number; full: boolean } | undefined : undefined; return w?.present ? w : null })
+  const [present, setPresent] = useState(!!was); const [cur, setCur] = useState(was?.cur ?? 0); const [pi, setPi] = useState(was?.pi ?? 0)
+  const [playing, setPlaying] = useState(false); const [speed, setSpeed] = useState(was?.speed ?? 1); const [quiet, setQuiet] = useState(false)
   const fsOn = useRef(false)
-  const live = useRef({ cur: 0, pi: 0, present: false }); useEffect(() => { live.current = { cur, pi, present } }, [cur, pi, present])
+  const live = useRef({ cur, pi, present }); useEffect(() => { live.current = { cur, pi, present } }, [cur, pi, present])
+  const pace = useRef(speed); useEffect(() => { pace.current = speed }, [speed])
+  useEffect(() => { if (was?.full) root.current?.requestFullscreen?.().catch(() => { /* full screen is optional */ })
+    return () => { kept.set(spot, { ...live.current, speed: pace.current, full: fsOn.current }) } }, [was, spot])
   const seen = useRef(onSeen); useEffect(() => { seen.current = onSeen })
   const pinName = pinned?.scene ?? ''; const pinCount = pinned?.count ?? 0; const last = names.length - 1
 

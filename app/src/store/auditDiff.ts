@@ -1,5 +1,6 @@
 import { CAUSE, DECISION, EFFORT, GSTATUS, REMEDY, WHY } from './gaps'
 import { PATHS } from './paths'
+import { menuName } from './menu'
 import type { AuditChange, AuditEntry, CodeAnswer, Config, ReviewsFile, Snapshot, WorkState } from '../types'
 import { effective, listedPartners } from './scoring'
 
@@ -138,7 +139,7 @@ const F: Record<string, [string, string]> = {
   currentCycle: ['الدورة الحالية', 'Current cycle'], 'entity.name': ['اسم الجهة', 'Entity name'], setting: ['إعداد', 'Setting'],
 }
 const SETTING: Record<string, [string, string]> = { 'scores.yes': ['درجة «نعم»', 'Score for Yes'], 'scores.partial': ['درجة «جزئي»', 'Score for Partial'], 'scores.no': ['درجة «لا»', 'Score for No'], 'points.high': ['نقاط الأثر العالي', 'High impact points'], 'points.medium': ['نقاط الأثر المتوسط', 'Medium impact points'], 'points.low': ['نقاط الأثر المنخفض', 'Low impact points'], 'points.none': ['نقاط الأثر غير المحدد', 'Unspecified impact points'],
-  defaultAssigneeId: ['المُسند إليه الافتراضي', 'Default assignee'], fourEyes: ['مراجع آخر لأكواد الشخص نفسه', 'Another reviewer for one\'s own codes'], requireEvidence: ['اشتراط الدليل مع «نعم» و«جزئي»', 'Evidence required with Yes and Partial'], evidenceRoot: ['مسار مجلد الأدلة', 'Evidence folder path'], weekend: ['أيام العطلة الأسبوعية', 'Weekly days off'], holidays: ['العطلات الرسمية', 'Public holidays'] }
+  defaultAssigneeId: ['المُسند إليه الافتراضي', 'Default assignee'], fourEyes: ['مراجع آخر لأكواد الشخص نفسه', 'Another reviewer for one\'s own codes'], requireEvidence: ['اشتراط الدليل مع «نعم» و«جزئي»', 'Evidence required with Yes and Partial'], evidenceRoot: ['مسار مجلد الأدلة', 'Evidence folder path'], weekend: ['أيام العطلة الأسبوعية', 'Weekly days off'], holidays: ['العطلات الرسمية', 'Public holidays'], hiddenPages: ['الأقسام المخفية من القائمة', 'Sections hidden from the menu'] }
 const V: Record<string, Record<string, [string, string]>> = {
   gap: { ...GSTATUS, ...CAUSE, ...REMEDY, ...DECISION, ...WHY, ...EFFORT, ...Object.fromEntries(Object.entries(PATHS).map(([k, p]) => [k, p.name])) },
   state: { none: ['لم يبدأ', 'Not started'], draft: ['مسودة', 'Draft'], submitted: ['مُرسل للمراجعة', 'Submitted for review'], returned: ['مُعاد للتعديل', 'Returned'], approved: ['معتمد', 'Approved'] },
@@ -154,6 +155,7 @@ export const auditField = (c: AuditChange, lang: 'ar' | 'en') => { const i = lan
 export function auditValue(c: AuditChange, side: 'from' | 'to', lang: 'ar' | 'en', cfg: Config): string {
   const v = side === 'from' ? c.from : c.to; const kept = side === 'from' ? c.fl : c.tl; const i = lang === 'ar' ? 0 : 1; const k = c.k || 'text'
   if (v === null || v === undefined || v === '') return c.f === 'code.assignee' ? (lang === 'ar' ? 'تلقائي (مالك المشروع)' : 'Automatic (project owner)') : c.f === 'code.impact' ? (lang === 'ar' ? 'حسب الكود' : 'As in the Code') : k === 'status' ? (lang === 'ar' ? 'بلا إجابة' : 'No answer') : k === 'dept' ? (lang === 'ar' ? 'بدون إدارة' : 'No department') : '—'
+  if (c.f === 'setting' && c.on === 'hiddenPages') return v.split(',').map(p => menuName(p, lang)).join(lang === 'ar' ? '، ' : ', ')
   const N = namesOf(cfg); const en = <T extends { id: string; name_ar: string; name_en?: string }>(xs: T[] | undefined, id: string) => { const x = (xs || []).find(y => y.id === id); return x ? (lang === 'ar' ? x.name_ar : x.name_en || x.name_ar) : '' }
   /* in Arabic the name the thing had at that moment is shown, so a later rename does not rewrite history */
   if (lang === 'ar' && kept && (k === 'dept' || k === 'depts' || k === 'user' || k === 'project')) return kept

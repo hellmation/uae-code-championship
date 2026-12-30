@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { useApp } from '../store/state'
 import { t as tr, hasKey } from '../i18n'
 import { Icon, type IconName } from './icons'
@@ -10,6 +10,8 @@ import lockupLight from '../assets/brand/fta-lockup-light.png'
 import lockupDark from '../assets/brand/fta-lockup-dark.png'
 import { exportWorkbook } from '../export/excel'
 import { CycleBar } from './CycleBar'
+import { MenuDialog, menuEditName } from './MenuSettings'
+import { hiddenPages } from '../store/menu'
 import { FolderUpdatesBar, useFolderUpdates } from './FolderUpdates'
 import { useCardTables } from './cardTables'
 import { pushRecent, readRecent, readViews, openSavedView, VIEW_PAGES } from '../store/local'
@@ -25,6 +27,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
   const rail = useRef<HTMLElement>(null)
   const [pal, setPal] = useState(false)
   const [help, setHelp] = useState(false)
+  const [menuEdit, setMenuEdit] = useState(false); const closeMenuEdit = useCallback(() => setMenuEdit(false), [])
   /* The menu can shrink to a strip of icons (desktop widths only; on a phone it stays a drawer). The choice is kept on this computer. */
   const [mini, setMini] = useState(() => { try { return localStorage.getItem(MINI_KEY) === '1' } catch { return false } })
   const [tip, setTip] = useState<{ text: string; y: number } | null>(null)
@@ -55,18 +58,21 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
   const slim = user!.role === 'evaluator'
   const follow: [string, string, IconName][] = [['dashboard', t('dashboard'), 'chart'], ['fulfil', t('fulfilment'), 'target'], ['standings', t('standings'), 'trophy'], ['brief', t('brief'), 'flag'], ['evidence', t('evArchive'), 'folder']]
   const inFollow = slim && follow.some(([k]) => k === page)
+  /* Sections an administrator hid: out of the menu, the follow-up tabs, the search and the shortcuts. Their pages still open from links inside the tool. */
+  const hidden = hiddenPages(cfg); const shown = (k: string) => !hidden.has(k); const followShown = follow.filter(([k]) => shown(k))
   type Group = { label: string; items: [string, string, IconName][]; rule?: boolean; bare?: boolean }
   /* what to read before judging: what the Code is, how the project runs, how to weigh evidence, and how to be ready for the assessors */
   const guidance: Group = { label: t('guidance'), items: [['intro', t('intro'), 'sparkle'], ['sop', t('sop'), 'layers'], ['guide', t('guide'), 'info'], ['ready', t('ready'), 'compass']] }
   /* Order of the menu: Home, then what to read first (guidance), then where the work is done, then the results, then administration. */
   const top: Group = { label: '', bare: true, items: [['home', t('home'), 'home']] }
-  const groups: Group[] = [
-    ...(slim ? [top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['gaps', t('gapActions'), 'alert'], ['focal', t('evArchiveFocal'), 'users'], ['notes', t('notes'), 'edit']] }, { label: '', rule: true, items: [['dashboard', t('followUp'), 'chart']] }] as Group[] : [
+  const allGroups: Group[] = [
+    ...(slim ? [top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['gaps', t('gapActions'), 'alert'], ['focal', t('evArchiveFocal'), 'users'], ['notes', t('notes'), 'edit']] }, { label: '', rule: true, items: followShown.length ? [[followShown[0][0], t('followUp'), 'chart']] : [] }] as Group[] : [
     top, guidance, { label: t('work'), items: [['my', t('myWork'), 'tasks'], ['browse', t('browse'), 'book'], ['gaps', t('gapActions'), 'alert'], ['notes', t('notes'), 'edit']] },
     { label: t('insights'), items: [['dashboard', t('dashboard'), 'chart'], ['brief', t('brief'), 'flag'], ['fulfil', t('fulfilment'), 'target'], ['evidence', t('evArchive'), 'folder'], ['focal', t('evArchiveFocal'), 'users'], ['standings', t('standings'), 'trophy']] }] as Group[]),
     ...(!isAdmin && canReview ? [{ label: t('administration'), items: [['review', t('review'), 'shield']] as [string, string, IconName][] }] : []),
     ...(isAdmin ? [{ label: t('administration'), items: [['review', t('review'), 'shield'], ['mapping', t('mapping'), 'map'], ['cycles', t('cycles'), 'calendar'], ['admin', t('admin'), 'settings']] as [string, string, IconName][] }] : []),
   ]
+  const groups = allGroups.map(g => ({ ...g, items: g.items.filter(([k]) => shown(k)) })).filter(g => g.items.length)
   /* The side menu can be dragged wider or narrower from its inner edge; the width is remembered on this computer. Double-click resets it. */
   const railW = useRef(RAIL_DEFAULT)
   const setRail = (w: number, save = true) => { const v = Math.round(Math.max(RAIL_MIN, Math.min(RAIL_MAX, w))); railW.current = v; document.documentElement.style.setProperty('--rail', v + 'px'); if (save) { setRailPx(v); try { localStorage.setItem(RAIL_KEY, String(v)) } catch { /* not remembered */ } } }
@@ -82,14 +88,14 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
   const uname = lang === 'ar' ? user!.name_ar : user!.name_en
   /* Every page the person can open, for the search, the tab title and the keyboard shortcuts. */
   const showTip = (e: { currentTarget: HTMLElement }, text: string) => { if (!mini || innerWidth <= 1024) return; const b = e.currentTarget.getBoundingClientRect(); setTip({ text, y: b.top + b.height / 2 }) }
-  const pages = [...groups.filter(g => !g.rule).flatMap(g => g.items), ...(slim ? follow : [])]
+  const allPages = [...allGroups.filter(g => !g.rule).flatMap(g => g.items), ...(slim ? follow : [])]; const pages = allPages.filter(([k]) => shown(k))
   const codeId = page === 'code' ? decodeURIComponent(location.hash.replace(/^#\/code\//, '').split('?')[0]) : ''
-  useEffect(() => { const name = pages.find(([k]) => k === page)?.[1]; document.title = [codeId, codeId ? t('browse') : name, t('appName')].filter(Boolean).join(' · ') })
+  useEffect(() => { const name = allPages.find(([k]) => k === page)?.[1]; document.title = [codeId, codeId ? t('browse') : name, t('appName')].filter(Boolean).join(' · ') })
   useEffect(() => { if (codeId) pushRecent(user!.id, cycleId || '', codeId) }, [codeId, user, cycleId])
   useEffect(() => { const f = () => setFar(window.scrollY > 1200); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f) }, [])
   /* Keyboard: "/" opens the search, "?" lists the shortcuts, "g" then a letter goes to a page. Physical keys, so they work on an Arabic layout too.
      Nothing fires while typing in a field or while a window is open. */
-  const gAt = useRef(0)
+  const gAt = useRef(0); const gone = useRef(hidden); gone.current = hidden
   useEffect(() => { const GO: Record<string, string> = { KeyH: 'home', KeyM: 'my', KeyB: 'browse', KeyD: 'dashboard', KeyS: 'standings' }
     const f = (e: KeyboardEvent) => { const el = e.target as HTMLElement | null
       if (e.ctrlKey || e.metaKey || e.altKey || !el || el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || document.querySelector('[role="dialog"]')) return
@@ -97,7 +103,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
       if (e.shiftKey) return
       if (e.code === 'BracketLeft') { e.preventDefault(); setMini(m => !m); return }
       if (e.code === 'KeyG') { gAt.current = Date.now(); return }
-      if (GO[e.code] && Date.now() - gAt.current < 1500) { gAt.current = 0; e.preventDefault(); location.hash = '#/' + GO[e.code] } }
+      if (GO[e.code] && !gone.current.has(GO[e.code]) && Date.now() - gAt.current < 1500) { gAt.current = 0; e.preventDefault(); location.hash = '#/' + GO[e.code] } }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   const both = (k: Parameters<typeof t>[0]) => tr('ar', k) + ' ' + tr('en', k)   // an action is found by its name in either language
@@ -110,7 +116,8 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
     { id: 'dexec', label: `${t('dashboard')}: ${t('dashExec')}`, icon: 'flag', alt: both('dashboard') + ' ' + both('dashExec') + ' manager management', run: () => { location.hash = '#/dashboard?view=exec' } },
     { id: 'danalyst', label: `${t('dashboard')}: ${t('dashAnalyst')}`, icon: 'chart', alt: both('dashboard') + ' ' + both('dashAnalyst') + ' analysis details gaps heat map', run: () => { location.hash = '#/dashboard?view=analyst' } },
     { id: 'mini', label: t(mini ? 'menuExpand' : 'menuCollapse'), icon: 'sidebar', kbd: '[', alt: both('menuExpand') + ' ' + both('menuCollapse') + ' ' + both('menu') + ' sidebar icons', run: () => setMini(m => !m) },
-    { id: 'keys', label: t('kbTitle'), icon: 'keyboard', kbd: '?', alt: both('kbTitle'), run: () => setHelp(true) }]
+    { id: 'keys', label: t('kbTitle'), icon: 'keyboard', kbd: '?', alt: both('kbTitle'), run: () => setHelp(true) },
+    ...(isAdmin ? [{ id: 'menu', label: menuEditName(lang), icon: 'eye' as IconName, alt: menuEditName('ar') + ' ' + menuEditName('en') + ' show hide sections إخفاء إظهار الأقسام', run: () => setMenuEdit(true) }] : [])].filter(a => shown('dashboard') || (a.id !== 'dexec' && a.id !== 'danalyst'))
   /* the person's saved filters, offered in the search box for the pages they can open; read only while the box is open */
   const savedViews: PalAction[] = pal ? VIEW_PAGES.flatMap(pg => { const pl = pages.find(x => x[0] === pg); return pl ? readViews(user!.id, pg).map(v => ({ id: `sv-${pg}-${v.id}`, label: `${pl[1]}: ${v.name}`, icon: 'bookmark' as IconName, alt: both('savedFilters'), run: () => openSavedView(pg, v.v) })) : [] }) : []
   // Mouse spotlight on glass cards: the card under the pointer gets --mx/--my for its radial highlight.
@@ -125,7 +132,7 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
           <img src={emblem} alt="" className="w-9 h-9" /><div className="rail-hide min-w-0"><div className="font-bold leading-tight">{t('appName')}</div>{' '}<div className="text-xs text-muted truncate">{lang === 'ar' ? cfg.entity.name_ar : cfg.entity.name_en}</div></div>
         </a>
         <div className="rail-cycle px-3 pb-2"><div className="panel px-3 py-2 text-xs"><div className="text-muted">{t(cycleId === cfg.currentCycleId ? 'currentCycle' : 'viewedCycle')}</div><div className="font-semibold leading-snug hidden md:block">{cname(cycle)}</div><select className="select !py-1 text-xs md:hidden" value={cycleId || ''} onChange={e => { if (window.__leaveGuard && !window.__leaveGuard()) { e.target.value = cycleId || ''; return } setCycleId(e.target.value) }} aria-label={t('cycle')}>{cfg.cycles.map(c => <option key={c.id} value={c.id}>{cname(c)}{cfg.cycles.length > 1 && (c.id === cfg.currentCycleId ? ` · ${t('cycleNow')}` : c.test ? ` · ${t('cycleTest')}` : '')}</option>)}</select>{cycle && <div className="text-muted">{t('dueDate')}: <bdi>{fmtDay(cycle.due, lang)}</bdi></div>}</div></div>
-        <nav className="rail-nav px-3 flex-1 overflow-y-auto" aria-label={t('menu')}>{groups.map(g => <div key={g.label || (g.bare ? 'top' : 'follow')} className={g.bare ? 'nav-top' : undefined}>{g.rule ? <div className="nav-rule" /> : g.bare ? null : <div className="nav-group">{g.label}</div>}{g.items.map(([k, l, ic]) => <a key={k} href={'#/' + k} className="nav-link" onPointerEnter={e => showTip(e, l)} onFocus={e => showTip(e, l)} onPointerLeave={() => setTip(null)} onBlur={() => setTip(null)} aria-current={(g.rule ? inFollow : page === k) || (page === 'code' && k === 'browse') ? 'page' : undefined}><Icon name={ic} /><span className="nav-t">{l}</span>{k === 'focal' && waitingN > 0 && <b className="nav-n num" title={lang === 'ar' ? 'ملفات بانتظار المراجعة' : 'Files waiting for review'}>{waitingN}</b>}</a>)}</div>)}</nav>
+        <nav className="rail-nav px-3 flex-1 overflow-y-auto" aria-label={t('menu')}>{groups.map(g => <div key={g.label || (g.bare ? 'top' : 'follow')} className={g.bare ? 'nav-top' : undefined}>{g.rule ? <div className="nav-rule" /> : g.bare ? null : <div className="nav-group">{g.label}</div>}{g.items.map(([k, l, ic]) => <a key={k} href={'#/' + k} className="nav-link" onPointerEnter={e => showTip(e, l)} onFocus={e => showTip(e, l)} onPointerLeave={() => setTip(null)} onBlur={() => setTip(null)} aria-current={(g.rule ? inFollow : page === k) || (page === 'code' && k === 'browse') ? 'page' : undefined}><Icon name={ic} /><span className="nav-t">{l}</span>{k === 'focal' && waitingN > 0 && <b className="nav-n num" title={lang === 'ar' ? 'ملفات بانتظار المراجعة' : 'Files waiting for review'}>{waitingN}</b>}</a>)}</div>)}{isAdmin && <button type="button" className="nav-link nav-edit" onClick={() => { setOpen(false); setMenuEdit(true) }} onPointerEnter={e => showTip(e, menuEditName(lang))} onFocus={e => showTip(e, menuEditName(lang))} onPointerLeave={() => setTip(null)} onBlur={() => setTip(null)}><Icon name="eye" /><span className="nav-t">{menuEditName(lang)}</span></button>}</nav>
         <div className="rail-tools seg" role="group" aria-label={t('theme')}>{([['light', 'sun'], ['system', 'monitor'], ['dark', 'moon']] as const).map(([k, ic]) => <button key={k} type="button" aria-pressed={theme === k} onClick={() => setTheme(k)}><Icon name={ic} />{t(k)}</button>)}</div>
         <div className="rail-user p-3 border-t border-line flex items-center gap-2"><span className="shrink-0" title={mini ? uname : undefined}><Avatar name={uname} photo={user!.photo} /></span><div className="rail-hide min-w-0 flex-1"><div className="font-semibold text-sm truncate">{uname}</div><div className="text-xs text-muted">{t(user!.role === 'admin' ? 'adminRole' : user!.role === 'viewer' ? 'viewerRole' : 'evaluatorRole')}</div></div><button className="btn btn-ghost btn-icon" title={t('signOut')} onClick={() => app.setUserId(null)}><Icon name="logout" className="ico-mirror" /></button></div>
       </aside>
@@ -146,14 +153,15 @@ export function Shell({ page, children }: { page: string; children: ReactNode })
           </div>
         </header>
         {(needsReconnect || error) && <div className="mx-4 mt-3 rounded-lg bg-bad-soft text-bad-ink px-3 py-2 text-sm flex flex-wrap items-center gap-2" role="alert"><Icon name="alert" className="shrink-0" /><span className="flex-1 min-w-48">{needsReconnect ? t('connectionLost') : `${t('storageError')}: ${error}`}</span>{needsReconnect && <button className="btn btn-sm" onClick={() => reconnect().then(ok => toast(ok ? t('refreshed') : t('permissionDenied'), ok ? 'ok' : 'bad'))}><Icon name="folder" />{t('reconnect')}</button>}<button className="btn btn-sm btn-ghost" onClick={doRefresh}><Icon name="refresh" />{t('refresh')}</button></div>}
-        <main id="main" tabIndex={-1} className="page flex-1"><CycleBar page={page} /><FolderUpdatesBar key={user!.id} page={page} {...updates} />{inFollow && <nav className="seg follow-tabs" aria-label={t('followUp')}>{follow.map(([k, l]) => <a key={k} href={'#/' + k} aria-current={page === k ? 'page' : undefined}>{l}</a>)}</nav>}{children}</main>
+        <main id="main" tabIndex={-1} className="page flex-1"><CycleBar page={page} /><FolderUpdatesBar key={user!.id} page={page} {...updates} />{inFollow && followShown.length > 1 && <nav className="seg follow-tabs" aria-label={t('followUp')}>{followShown.map(([k, l]) => <a key={k} href={'#/' + k} aria-current={page === k ? 'page' : undefined}>{l}</a>)}</nav>}{children}</main>
         <footer className="px-6 py-4 text-xs text-muted flex flex-wrap items-center gap-3 border-t border-line"><img src={lockupLight} alt="" className="brand-wordmark dark:hidden" /><img src={lockupDark} alt="" className="brand-wordmark hidden dark:inline" /><span className="ms-auto">{adapter?.kind === 'folder' ? `${t('folderLabel')}: ${adapter.label}` : t('localModeLabel')} · {t('lastSync')}: {lastSync ? new Date(lastSync).toLocaleTimeString(lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { timeStyle: 'short' }) : '—'}</span><span>{t('developedBy')} · {t('version')} {__APP_VERSION__} · {t('build')} <bdi dir="ltr">{__BUILD__.replace(' UTC', '')}</bdi></span></footer>
       </div>
       {far && <button type="button" className="to-top no-print" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label={t('backToTop')} title={t('backToTop')}><Icon name="arrowUp" /></button>}
       {pal && <Palette onClose={() => setPal(false)} pages={pages} actions={actions} views={savedViews} recent={readRecent(user!.id, cycleId || '')} />}
+      {menuEdit && isAdmin && <MenuDialog onClose={closeMenuEdit} />}
       {help && <Shortcuts onClose={() => setHelp(false)} rows={[
         [[navigator.platform.startsWith('Mac') ? '⌘ K' : 'Ctrl K', '/'], t('kbSearch')],
-        ...([['H', 'home'], ['M', 'my'], ['B', 'browse'], ['D', 'dashboard'], ['S', 'standings']] as const).map(([k, p]) => [['G', t('kbThen'), k], pages.find(x => x[0] === p)?.[1] || t(p === 'my' ? 'myWork' : p)] as [string[], string]),
+        ...([['H', 'home'], ['M', 'my'], ['B', 'browse'], ['D', 'dashboard'], ['S', 'standings']] as const).filter(([, p]) => shown(p)).map(([k, p]) => [['G', t('kbThen'), k], pages.find(x => x[0] === p)?.[1] || t(p === 'my' ? 'myWork' : p)] as [string[], string]),
         [['Alt ←', 'Alt →'], t('kbCode')], [['['], t('kbMenu')], [['?'], t('kbHelp')], [['Esc'], t('kbEsc')]]} />}
     </div>
   )
@@ -184,7 +192,7 @@ function Palette({ onClose, pages, actions, views, recent }: { onClose: () => vo
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [onClose])
   const go = (r: PalRow) => { onClose(); if (r.run) r.run(); else if (r.href) location.hash = r.href }
   return <><div className="backdrop" onClick={onClose} /><div className="modal !top-[10vh]" role="dialog" aria-modal="true" aria-label={t('search')}>
-    <div className="flex items-center gap-2 px-4 py-3 border-b border-line"><Icon name="search" className="text-muted" /><input autoFocus role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={results[i] ? 'pal-' + i : undefined} aria-label={t('search')} className="flex-1 bg-transparent border-0 outline-none text-base" placeholder={t('searchHint')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(results.length - 1, x + 1)) } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(0, x - 1)) } if (e.key === 'Enter' && results[i]) go(results[i]) }} /><button type="button" className="kbd pal-x" onClick={onClose} aria-label={t('close')}><span>Esc</span><Icon name="x" /></button></div>
+    <div className="flex items-center gap-2 px-4 py-3 border-b border-line"><Icon name="search" className="text-muted" /><input autoFocus role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={results[i] ? 'pal-' + i : undefined} aria-label={t('search')} className="flex-1 bg-transparent border-0 outline-none text-base" placeholder={t('searchHint')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setI(x => Math.min(results.length - 1, x + 1)) } if (e.key === 'ArrowUp') { e.preventDefault(); setI(x => Math.max(0, x - 1)) } if (e.key === 'Enter' && results[i]) { e.preventDefault(); go(results[i]) } }} /><button type="button" className="kbd pal-x" onClick={onClose} aria-label={t('close')}><span>Esc</span><Icon name="x" /></button></div>
     <div id="palette-list" role="listbox" aria-label={t('search')} className="p-2 max-h-[52vh] overflow-y-auto">{sections.map(sec => <div key={sec.title} role="group" aria-label={sec.title}><div className="pal-h" aria-hidden="true">{sec.title}</div>
       {sec.list.map((r, k) => { const idx = sec.from + k; return <div key={r.key} id={'pal-' + idx} role="option" aria-selected={idx === i} className={`pal-row ${idx === i ? 'on' : ''}`} onMouseEnter={() => setI(idx)} onClick={() => go(r)}><Icon name={r.icon} className="text-muted" /><span className={r.sub ? 'code-id' : 'font-medium'}>{r.label}</span>{r.sub && <span className="text-sm text-muted truncate">{r.sub}</span>}{r.kbd && <span className="kbd ms-auto">{r.kbd}</span>}</div> })}</div>)}
       {results.length === 0 && <div className="px-3 py-4 text-muted text-sm">{t('noItems')}</div>}</div>

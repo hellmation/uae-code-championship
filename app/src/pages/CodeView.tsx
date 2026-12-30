@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState , type ReactNode } from 'react'
 import { originOfCode, originPage } from '../store/viewState'
+import { menuName } from '../store/menu'
 import { useApp } from '../store/state'
 import { AuditLog } from '../components/AuditLog'
 import { auditCodes } from '../store/auditDiff'
@@ -21,7 +22,6 @@ import type { AnswerStatus, CodeAnswer, ItemAnswer, EvidenceStrength, ReviewsFil
 
 const emptyItem = (): ItemAnswer => ({ status: null, evidence: [], clarify: { flag: false, question: '' } })
 
-const BACK_LABEL: Record<string, 'browse' | 'review' | 'dashboard' | 'fulfilment' | 'notes' | 'home' | 'mapping' | 'standings' | 'admin' | 'cycles'> = { browse: 'browse', review: 'review', dashboard: 'dashboard', fulfil: 'fulfilment', notes: 'notes', home: 'home', mapping: 'mapping', standings: 'standings', admin: 'admin', cycles: 'cycles' }
 export default function CodeView({ id }: { id: string }) {
   const { t, lang, snap, user, isAdmin, canReview, cycleId, saveMyAnswer, saveMyNote, saveMyDepartment, saveConfig, saveReviews, intake, loadIntake } = useApp()
   const toast = useToast()
@@ -181,13 +181,15 @@ export default function CodeView({ id }: { id: string }) {
       toast(t('saved'), 'ok') } catch (e) { toast(errMsg(e, t), 'bad') } }
   const adminShadow = isAdmin && assignee !== user!.id && !locked && cycle?.status === 'open'
   const answered = vals.filter(v => v?.status).length
+  const crumb = <><a href="#/browse" className="no-underline">{t('browse')}</a><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /><a href={'#/browse?p=' + pil.id} className="no-underline">{pil.id} {pick(lang, pil)}</a><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /><span>{sub.id} {pick(lang, sub)}<CycleName /></span></>
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted mb-3">
-        <a href={'#/' + originOfCode()} className="btn btn-sm no-underline"><Icon name={lang === 'ar' ? 'arrowR' : 'arrowL'} />{originPage() === 'my' ? t('backToMyWork') : `${t('backTo')} ${t(BACK_LABEL[originPage()] || 'home')}`}</a>
-        <a href="#/browse" className="no-underline">{t('browse')}</a><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /><a href={'#/browse?p=' + pil.id} className="no-underline">{pil.id} {pick(lang, pil)}</a><Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /><span>{sub.id} {pick(lang, sub)}<CycleName /></span>
-        <span className="ms-auto flex gap-1">{prev && <a className="btn btn-sm no-underline" href={'#/code/' + prev.id} title={t('prevCode')}><Icon name={lang === 'ar' ? 'chevronR' : 'chevronL'} />{prev.id}</a>}{next && <a className="btn btn-sm no-underline" href={'#/code/' + next.id} title={t('nextCode')}>{next.id}<Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /></a>}</span>
+      <div className="cv-top text-sm text-muted">
+        <a href={'#/' + originOfCode()} className="btn btn-sm no-underline" data-back><Icon name={lang === 'ar' ? 'arrowR' : 'arrowL'} />{originPage() === 'my' ? t('backToMyWork') : `${t('backTo')} ${menuName(originPage(), lang)}`}</a>
+        <span className="cv-crumb">{crumb}</span>
+        <span className="ms-auto flex gap-1 shrink-0">{prev && <a className="btn btn-sm no-underline" href={'#/code/' + prev.id} title={t('prevCode')}><Icon name={lang === 'ar' ? 'chevronR' : 'chevronL'} />{prev.id}</a>}{next && <a className="btn btn-sm no-underline" href={'#/code/' + next.id} title={t('nextCode')}>{next.id}<Icon name={lang === 'ar' ? 'chevronL' : 'chevronR'} /></a>}</span>
       </div>
+      <div className="cv-crumb cv-crumb2 text-sm text-muted">{crumb}</div>
       <div className="grid lg:grid-cols-[1fr_300px] gap-4 xl:gap-6 items-start">
         <div className="flex flex-col gap-4 min-w-0">
           <div className="card card-raised pad flex flex-col gap-3">
@@ -254,7 +256,7 @@ export default function CodeView({ id }: { id: string }) {
           {(isAdmin || canReview) && <details className="card pad aud-code"><summary className="cursor-pointer list-none flex items-center gap-2 select-none"><Icon name="clock" className="text-accent-ink" /><span className="font-semibold">{lang === 'ar' ? 'سجل تغييرات هذا الكود' : 'Change log of this code'}</span><span className="pill pill-muted num">{codeLog.length}</span></summary>
             <div className="mt-3"><AuditLog entries={codeLog} compact /></div></details>}
         </div>
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-20">
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-32">
           <div className="card pad flex flex-col gap-3">
             <div><div className="label">{t('requirementsNav')}</div><div className="step-rail">{code.requirements.map(r => { const s = items[String(r.n)]?.status; return <a key={r.n} href={'#req-' + r.n} onClick={e => { e.preventDefault(); document.getElementById('req-' + r.n)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }}><span className={`n ${s || ''}`}>{s ? '✓' : r.n}</span><span className="clamp2" title={pickText(lang, r)}>{pickText(lang, r)}</span></a> })}</div></div>
             <div className="divider" />

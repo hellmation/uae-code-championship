@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 /* Where the person was, kept for this browser tab: the filters of each list page and the scroll offset of each
  * address. Coming back from a code lands on the same list, filtered and scrolled as it was left.
@@ -31,6 +31,17 @@ const NAV = 'view:nav'
 const pageOf = (h: string) => h.split('?')[0].split('/')[0] || 'home'
 const nav = (): Nav => read<Nav>(NAV) || { stack: [], scroll: {}, origin: '' }
 
+/* True while the page on screen was reached by going back to it. */
+let returned = false
+export const cameBack = () => returned
+/** What a page had open when it was left (a list, a slide, an answer), kept while the tool is open. */
+export const kept = new Map<string, unknown>()
+/** useState that continues where it was when the person comes back to the page, and starts fresh on a new visit. */
+export function useKept<T>(key: string, start: () => T) {
+  const s = useState<T>(() => returned && kept.has(key) ? kept.get(key) as T : start()); const v = s[0]
+  useEffect(() => { kept.set(key, v) }, [key, v]); return s
+}
+
 /** Records a move from one address to another and returns the scroll offset the new page should open at:
  *  the remembered offset when the person is going back (or leaving a code page for the list), the top otherwise. */
 export function navigate(prev: string, y: number, next: string): number {
@@ -41,7 +52,7 @@ export function navigate(prev: string, y: number, next: string): number {
   if (back) n.stack.pop(); else { n.stack.push(next); if (n.stack.length > 60) n.stack.splice(0, n.stack.length - 60) }
   const restore = back || (pageOf(prev) === 'code' && pageOf(next) !== 'code')
   const keys = Object.keys(n.scroll); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) delete n.scroll[k]
-  write(NAV, n)
+  write(NAV, n); returned = back || (pageOf(prev) === 'code' && next === n.origin)   // a link from a code to another page is a new visit
   return restore ? (n.scroll[next] || 0) : 0
 }
 /** The page a code was opened from (address without the leading "#/"); "my" when it was opened directly. */

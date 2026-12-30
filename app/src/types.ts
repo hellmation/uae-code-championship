@@ -49,6 +49,8 @@ export interface Settings {
   holidays?: string[]
   /** the ready-made paths of the enhancement plans, where an administrator changed them */
   paths?: Partial<Record<PathKey, { days: number; steps: [string, string, number][] }>>
+  /** sections an administrator hid from the menu, for everyone (see store/menu.ts) */
+  hiddenPages?: string[]
 }
 /** `mergedInto`: this unit is no longer reported on its own; anything still pointing at it resolves to the unit that replaced it. */
 export interface Department { id: string; name_ar: string; name_en: string; active: boolean; mergedInto?: string }

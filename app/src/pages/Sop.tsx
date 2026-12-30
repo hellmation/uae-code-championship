@@ -8,6 +8,7 @@ import { FilterSearch } from '../components/filters'
 import { Icon } from '../components/icons'
 import { norm } from '../components/Shell'
 import { StoryChrome, useStory } from '../components/story'
+import { cameBack, useKept } from '../store/viewState'
 import creek from '../assets/sop/creek.webp'
 import grid from '../assets/sop/grid.webp'
 import dunes from '../assets/intro/dunes.webp'
@@ -42,9 +43,9 @@ const MAP_LINE = FLOW.map((f, i) => { const X = (i + .5) * 100, Y = (laneOf(f.ro
 
 export default function Sop() {
   const { t, lang, isAdmin } = useApp(); const x = (p: Pair) => p[lang === 'ar' ? 0 : 1]; const L = (ar: string, en: string) => lang === 'ar' ? ar : en
-  const asked = stepInHash(); const [open, setOpen] = useState<Set<string>>(() => new Set(asked ? ['s' + asked] : [])); const [jump, setJump] = useState({ k: asked ? 's' + asked : '', n: 0 })
-  const [q, setQ] = useState(''); const [role, setRole] = useState<Role | null>(null); const [sel, setSel] = useState(0); const [wi, setWi] = useState(0)
-  const [cell, setCell] = useState<[number, number]>([0, 0]); const [seen, setSeen] = useState(false)
+  const asked = stepInHash(); const [open, setOpen] = useKept<Set<string>>('sop:open', () => new Set(asked ? ['s' + asked] : [])); const [jump, setJump] = useState({ k: asked && !cameBack() ? 's' + asked : '', n: 0 })
+  const [q, setQ] = useKept('sop:q', () => ''); const [role, setRole] = useKept<Role | null>('sop:role', () => null); const [sel, setSel] = useKept('sop:sel', () => 0); const [wi, setWi] = useKept('sop:wi', () => 0)
+  const [cell, setCell] = useKept<[number, number]>('sop:cell', () => [0, 0]); const [seen, setSeen] = useState(false)
   const keep = useRef<{ q: string; role: Role | null; open: Set<string> } | null>(null)
   const story = useStory({ deck: { title: L('إجراءات عمل المشروع', 'Project SOP'), prepare: () => { keep.current = { q, role, open }; setQ(''); setRole(null); setOpen(new Set(parts.map(p => p.k))) }, restore: () => { const o = keep.current; if (o) { setQ(o.q); setRole(o.role); setOpen(o.open) } } }, scenes: SCENES, lang, pinned: { scene: 'walk', count: N } }); const { root, pin, present, pi } = story
 

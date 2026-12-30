@@ -3,6 +3,7 @@ import { useApp } from '../store/state'
 import { master, codeById, subById, pillarById } from '../store/scoring'
 import { Icon } from '../components/icons'
 import { StoryChrome, reduced, useStory } from '../components/story'
+import { useKept } from '../store/viewState'
 import towers from '../assets/intro/towers.webp'
 import dunes from '../assets/intro/dunes.webp'
 import islands from '../assets/intro/islands.webp'
@@ -94,8 +95,8 @@ export default function Intro() {
   const { lang } = useApp(); const L = (ar: string, en: string) => lang === 'ar' ? ar : en; const x = (p: Pair) => p[lang === 'ar' ? 0 : 1]
   const name = (o: { name_ar: string; name_en: string }) => lang === 'ar' ? o.name_ar : o.name_en
   const [k, setK] = useState(() => reduced() ? 1 : 0); const [counted, setCounted] = useState(false)
-  const [imp, setImp] = useState<'high' | 'medium' | 'low'>('high'); const [ans, setAns] = useState<'yes' | 'partial' | 'no' | 'na'>('partial')
-  const [picked, setPicked] = useState<Record<number, number>>({})
+  const [imp, setImp] = useKept<'high' | 'medium' | 'low'>('intro:impact', () => 'high'); const [ans, setAns] = useKept<'yes' | 'partial' | 'no' | 'na'>('intro:answer', () => 'partial')
+  const [picked, setPicked] = useKept<Record<number, number>>('intro:quiz', () => ({}))
   const story = useStory({ deck: { title: L('التعريف بالكود', 'Introducing the Code') }, scenes: SCENES, lang, pinned: { scene: 'pillars', count: PILLARS.length }, onSeen: s => { if (s === 'numbers') setCounted(true) } })
   const { root, pin, present, pi, enter } = story
 

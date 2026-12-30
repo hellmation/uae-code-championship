@@ -472,3 +472,13 @@ Not applied: the SOP's rule that moves some Track A gaps up one priority level, 
 - **One button.** "Step done" moves a plan to its next step. The status (on track, late, completed) is worked out, never typed. The last step is the evaluator's check: the accepted requirements are closed with their proof, and the plan is complete when none is left open.
 - **The page opens on what needs the person:** late steps, steps due within 7 days, plans to approve. Home shows plans late on a step.
 - Plans approved in v1.22 get steps by themselves, between their approval and their due date.
+
+## Update, v1.24: choose which sections the menu shows
+
+- **"Edit menu"** at the end of the menu, for administrators, and the same tick boxes in Admin → Settings. Fourteen sections can be hidden, for example either evidence archive, Standings or Project mapping. The choice is saved in the shared folder and applies to everyone.
+- **Always shown:** Home, My work, Review, Cycles and Admin, so work is never blocked and a hidden section can always be brought back.
+- **Hidden means out of the menu, the follow-up tabs, the search and the keyboard shortcuts.** Nothing is deleted, and links inside the tool still open the page. It is a tidier menu, not access control.
+- The change log names the sections that were hidden or shown.
+- Fixed: a window opened from the search with Enter closed again at once.
+- **Back to the same place in the guidance pages.** Introducing the Code, Evidence guidelines and the Project SOP now reopen where they were left after a link is followed: the same slide, still presenting and in full screen; the same scroll position; the same open lists, search and quiz answers. A new visit starts from the top.
+- **The way back stays in view.** On a code page the first line (Back, and the previous and next code) stays under the top bar while scrolling, and names the page the person came from. It used to say "Home" for the guidance pages, the gaps and the archives.
